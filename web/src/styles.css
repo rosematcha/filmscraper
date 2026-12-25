@@ -258,7 +258,13 @@ button:disabled {
   color: var(--faint);
   background: none;
   border: 0;
-  padding: 0 0.25rem;
+  /* 3px of tap room on every side. The margin and the focus outline take it
+     back, so nothing on screen changes. The position keeps it above the number. */
+  position: relative;
+  padding: 3px calc(0.25rem + 3px);
+  margin: -3px;
+  border-radius: 6px;
+  outline-offset: -1px;
   cursor: pointer;
 }
 
