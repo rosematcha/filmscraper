@@ -11,6 +11,9 @@ export interface WixEvent {
   readonly description: string;
 }
 
+/** The events widget between seasons: it loaded, and it lists nothing. */
+export const EMPTY_CALENDAR = /"events":\[\],"hasMore":false/;
+
 const WARMUP = /id="wix-warmup-data"[^>]*>([\s\S]*?)<\/script>/;
 
 interface RawEvent {

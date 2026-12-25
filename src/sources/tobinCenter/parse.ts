@@ -7,6 +7,9 @@ export interface TobinCinemaEvent {
   readonly venueName: string;
 }
 
+/** The shows listing between seasons: its view is there, with nothing in it. */
+export const EMPTY_LISTING = /view-id-organization_shows[^>]*>\s*<\/div>/;
+
 const CINEMA_ROW =
   /<div class="views-field views-field-title"><span class="field-content"><a href="([^"]+)"[^>]*>([^<]+)<\/a><\/span><\/div><div class="views-field views-field-nothing"><span class="field-content">\s*([^<]+?)\s*<\/span><\/div><div class="views-field views-field-field-show-venue"><div class="field-content">([^<]+)<\/div>/gi;
 

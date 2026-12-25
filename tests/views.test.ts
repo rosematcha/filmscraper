@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { freshnessLine, relativeAge, sourceFailures } from '../src/core/freshness.js';
+import { freshnessLine, relativeAge } from '../src/core/freshness.js';
 import { freeEntry } from '../src/core/sections.js';
 import { dayDetail, venueDetail } from '../src/core/views.js';
 import type { Dataset } from '../src/core/dataset.js';
@@ -103,7 +103,7 @@ describe('venueDetail', () => {
   });
 });
 
-const dataset = (sources: Record<string, string>, warnings: Dataset['warnings'] = []): Dataset => ({
+const dataset = (sources: Record<string, string>): Dataset => ({
   version: 2,
   generatedAt: '2026-09-09T01:07:08.768Z',
   zip: '78205',
@@ -113,7 +113,7 @@ const dataset = (sources: Record<string, string>, warnings: Dataset['warnings'] 
   horizon: '2026-09-16',
   knownFrom: '2026-09-09',
   days: [],
-  warnings,
+  warnings: [],
   sources: Object.fromEntries(
     Object.entries(sources).map(([id, updatedAt]) => [
       id,
@@ -151,14 +151,17 @@ describe('freshnessLine', () => {
       'Updated 2 hours ago; McNay and library last read August 24; drive-in last read August 10.',
     );
   });
-});
 
-describe('sourceFailures', () => {
-  it('passes through page errors and nothing else', () => {
-    const d = dataset({}, [
-      { kind: 'page-error', message: 'Drive-in feed could not be read (HTTP 403 Forbidden).' },
-      { kind: 'partial-horizon', message: 'posted through Wednesday' },
-    ]);
-    expect(sourceFailures(d)).toEqual(['Drive-in feed could not be read (HTTP 403 Forbidden).']);
+  it('leaves out a weekly source that is only waiting for its next slot', () => {
+    const d = {
+      ...dataset({
+        'tobin-cinema': '2026-09-08T17:10:00Z',
+        'stars-and-stripes': '2026-08-10T19:05:13.575Z',
+      }),
+      generatedAt: '2026-09-12T18:10:00Z',
+    };
+    expect(freshnessLine(d, new Date('2026-09-12T18:20:00Z'))).toBe(
+      'Updated just now; drive-in last read August 10.',
+    );
   });
 });

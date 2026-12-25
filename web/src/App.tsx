@@ -9,7 +9,7 @@ import {
 } from './dataset';
 import { geocodeAnchor } from './geocode';
 import { chainIds, chainLabel } from '@core/core/chains.js';
-import { freshnessLine, sourceFailures } from '@core/core/freshness.js';
+import { freshnessLine } from '@core/core/freshness.js';
 import type { Coords } from '@core/core/geo.js';
 import { shortenTheater } from '@core/core/notes.js';
 import type { SortOrder } from '@core/core/types.js';
@@ -306,7 +306,6 @@ export default function App(): React.JSX.Element {
   }, [rendered, rows]);
 
   const freshness = useMemo(() => (dataset ? freshnessLine(dataset, new Date()) : ''), [dataset]);
-  const failures = useMemo(() => (dataset ? sourceFailures(dataset) : []), [dataset]);
 
   return (
     <main>
@@ -517,9 +516,6 @@ export default function App(): React.JSX.Element {
               reader does with the table. */}
           <aside className="warning">
             <p className="warning__age">{freshness}</p>
-            {failures.map((failure) => (
-              <p key={failure}>{failure}</p>
-            ))}
             {rendered.warnings.map((warning) => (
               <p key={warning}>{warning}</p>
             ))}

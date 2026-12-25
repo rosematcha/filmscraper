@@ -10,6 +10,9 @@ export interface MarqueeEvent {
   readonly description: string;
 }
 
+/** The article list between seasons: its wrapper is there, with nothing in it. */
+export const EMPTY_LISTING = /<div class="edn_\d+_article_list_wrapper">\s*<\/div>/;
+
 const ARTICLE = /<article class="edn_article[^"]*"[^>]*>([\s\S]*?)<\/article>/gi;
 const TITLE = /<h2 class="edn_articleTitle"[^>]*>(?:<!--[\s\S]*?-->)?\s*([^<]+?)\s*(?:<!--[\s\S]*?-->)?\s*<\/h2>/i;
 const TIME = /<time>([^<]+)<\/time>/i;

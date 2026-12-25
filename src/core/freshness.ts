@@ -1,5 +1,6 @@
 import type { Dataset } from './dataset.js';
 import { humanList, monthDay } from './notes.js';
+import { dueSources } from './schedule.js';
 
 /**
  * Plain names for the source ids the dataset stamps.
@@ -34,22 +35,22 @@ export function relativeAge(at: string, now: Date): string {
   return days === 1 ? 'yesterday' : `${String(days)} days ago`;
 }
 
-/** A source counts as behind the run when its own stamp trails it by this much. */
+/** A source that missed its slot counts as behind once its stamp trails the run by this much. */
 const STALE_AFTER_MS = 36 * HOUR;
 
 /**
  * One line saying how old the listings are, and which sources are older.
  *
- * Sources run on different cadences, so "updated tonight" would imply the
- * drive-in calendar is as fresh as the multiplex grid when it may be a month
- * older. The sources that lag are named with the day they were last read.
+ * A source that could not be read keeps its old stamp, so it is named with the
+ * day it was last read. One that is only waiting for its weekly slot is not.
  */
 export function freshnessLine(dataset: Dataset, now: Date): string {
   const run = Date.parse(dataset.generatedAt);
+  const due = dueSources(new Date(run), dataset.sources);
   const behind = new Map<string, string[]>();
   for (const [id, stamp] of Object.entries(dataset.sources)) {
     const at = Date.parse(stamp.updatedAt);
-    if (!Number.isFinite(at) || run - at < STALE_AFTER_MS) continue;
+    if (!due.includes(id) || run - at < STALE_AFTER_MS) continue;
     const day = stamp.updatedAt.slice(0, 10);
     const names = behind.get(day) ?? [];
     names.push(SOURCE_LABELS[id] ?? id);
@@ -62,11 +63,4 @@ export function freshnessLine(dataset: Dataset, now: Date): string {
     .map(([day, names]) => `${humanList(names)} last read ${monthDay(day)}`)
     .join('; ');
   return `${head}; ${tail}.`;
-}
-
-/** The dataset's own account of sources that could not be read. */
-export function sourceFailures(dataset: Dataset): string[] {
-  return dataset.warnings
-    .filter((warning) => warning.kind === 'page-error')
-    .map((warning) => warning.message);
 }

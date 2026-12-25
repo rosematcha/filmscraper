@@ -27,7 +27,10 @@ import {
   parseTobinCinemaEvents,
   parseTobinDate,
 } from '../src/sources/tobinCenter/parse.js';
+import { MissionMarqueeSource } from '../src/sources/missionMarquee/index.js';
 import { RubyCitySource } from '../src/sources/rubyCity/index.js';
+import { SLAB_ARTHOUSE, SLAB_OUTDOOR, SlabSource } from '../src/sources/slab/index.js';
+import { TobinCinemaSource } from '../src/sources/tobinCenter/index.js';
 import { DriveInSource, filmsFromDriveInSummary } from '../src/sources/driveIn/index.js';
 import type { SourceRequest } from '../src/sources/source.js';
 
@@ -387,6 +390,56 @@ describe('title selection across sources', () => {
     // Fandango hrefs stay site-relative until the renderer prefixes them.
     expect(out[0]?.href).toBe('/spider-man-brand-new-day-2026-243819/movie-overview');
     expect(out[0]?.theaters).toHaveLength(4);
+  });
+});
+
+describe('Seasonal venues between seasons', () => {
+  const request: SourceRequest = { zip: '78205', dates: ['2026-12-25'], radiusMiles: 35 };
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    [
+      new SlabSource(SLAB_OUTDOOR),
+      '"events":{"events":[],"hasMore":false}',
+      '"events":{"events":[{}],"hasMore":false}',
+    ],
+    [
+      new MissionMarqueeSource(),
+      '<div class="edn_1_article_list_wrapper"></div>',
+      '<div class="edn_1_article_list_wrapper"><article></article></div>',
+    ],
+    [
+      new TobinCinemaSource(),
+      '<div class="view-id-organization_shows">\n  </div>',
+      '<div class="view-id-organization_shows"><div>Film</div></div>',
+    ],
+  ])(
+    '$id stays quiet when its listing is empty, not when the page is wrong',
+    async (source, empty, unreadable) => {
+      const harvest = (html: string) => {
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(html)));
+        return source.harvest(request);
+      };
+
+      expect(await harvest(empty)).toEqual({ days: [], warnings: [] });
+      for (const page of [unreadable, '<title>Checking Your Request</title>']) {
+        expect(await harvest(page)).toMatchObject({
+          complete: false,
+          warnings: [{ kind: 'page-error' }],
+        });
+      }
+    },
+  );
+
+  it('treats an empty arthouse calendar as a failure, since it runs all year', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response('"events":{"events":[],"hasMore":false}')),
+    );
+    expect(await new SlabSource(SLAB_ARTHOUSE).harvest(request)).toMatchObject({ complete: false });
   });
 });
 

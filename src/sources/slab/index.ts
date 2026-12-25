@@ -1,7 +1,7 @@
 import { detectAdmission } from '../../core/admission.js';
 import type { Source, SourceRequest, SourceResult } from '../source.js';
 import { localDate, localTime, toVenueDays, type SimpleScreening } from '../common.js';
-import { filmFromSlabTitle, parseSlabEvents } from './parse.js';
+import { EMPTY_CALENDAR, filmFromSlabTitle, parseSlabEvents } from './parse.js';
 import { browserHeaders } from '../../net/headers.js';
 import { fetchWithPolicy } from '../../net/fetch.js';
 
@@ -72,6 +72,10 @@ export class SlabSource implements Source {
     }
 
     const events = parseSlabEvents(html);
+    // Only the outdoor programme has an off season. An empty arthouse calendar is a fault.
+    if (events.length === 0 && this.id === SLAB_OUTDOOR.id && EMPTY_CALENDAR.test(html)) {
+      return { days: [], warnings: [] };
+    }
     if (events.length === 0) {
       return {
         days: [],

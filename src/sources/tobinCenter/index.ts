@@ -3,7 +3,7 @@ import { toVenueDays, type SimpleScreening } from '../common.js';
 import type { Source, SourceRequest, SourceResult } from '../source.js';
 import { browserHeaders } from '../../net/headers.js';
 import { fetchWithPolicy } from '../../net/fetch.js';
-import { filmFromTobinTitle, parseTobinCinemaEvents } from './parse.js';
+import { EMPTY_LISTING, filmFromTobinTitle, parseTobinCinemaEvents } from './parse.js';
 
 export const TOBIN_CINEMA = {
   id: 'tobin-cinema',
@@ -61,6 +61,7 @@ export class TobinCinemaSource implements Source {
     }
 
     const events = parseTobinCinemaEvents(html);
+    if (events.length === 0 && EMPTY_LISTING.test(html)) return { days: [], warnings: [] };
     if (events.length === 0) {
       return {
         days: [],

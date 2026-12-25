@@ -176,9 +176,8 @@ export function renderDataset(
   // The scrape's own boundaries still apply: a date the multiplexes had not
   // posted when the job ran is unknown, not empty.
   const horizon = dataset.horizon < from ? from : dataset.horizon > to ? to : dataset.horizon;
-  // Only the posting-boundary notes are shown here. A scraper page error is
-  // shown beside the freshness line instead, since it describes the machinery
-  // rather than the listings.
+  // Only the posting-boundary notes are shown here. A scraper page error stays
+  // in the job's log, and the freshness line dates any source that fell behind.
   const warnings = [
     horizonWarning(horizon, dates),
     theaterLagWarning(
