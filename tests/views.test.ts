@@ -148,7 +148,7 @@ describe('freshnessLine', () => {
       'stars-and-stripes': '2026-08-10T19:05:13.575Z',
     });
     expect(freshnessLine(d, now)).toBe(
-      'Updated 2 hours ago; McNay and library last read August 24; drive-in last read August 10.',
+      'Updated 2 hours ago; McNay and library last updated August 24; drive-in last updated August 10.',
     );
   });
 
@@ -161,7 +161,7 @@ describe('freshnessLine', () => {
       generatedAt: '2026-09-12T18:10:00Z',
     };
     expect(freshnessLine(d, new Date('2026-09-12T18:20:00Z'))).toBe(
-      'Updated just now; drive-in last read August 10.',
+      'Updated just now; drive-in last updated August 10.',
     );
   });
 });

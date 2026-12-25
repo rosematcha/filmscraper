@@ -42,7 +42,7 @@ const STALE_AFTER_MS = 36 * HOUR;
  * One line saying how old the listings are, and which sources are older.
  *
  * A source that could not be read keeps its old stamp, so it is named with the
- * day it was last read. One that is only waiting for its weekly slot is not.
+ * day it was last updated. One that is only waiting for its weekly slot is not.
  */
 export function freshnessLine(dataset: Dataset, now: Date): string {
   const run = Date.parse(dataset.generatedAt);
@@ -60,7 +60,7 @@ export function freshnessLine(dataset: Dataset, now: Date): string {
   if (behind.size === 0) return `${head}.`;
   const tail = [...behind]
     .sort(([a], [b]) => b.localeCompare(a))
-    .map(([day, names]) => `${humanList(names)} last read ${monthDay(day)}`)
+    .map(([day, names]) => `${humanList(names)} last updated ${monthDay(day)}`)
     .join('; ');
   return `${head}; ${tail}.`;
 }
