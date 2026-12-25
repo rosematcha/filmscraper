@@ -66,8 +66,32 @@ export const SCHEDULES: Readonly<Record<string, readonly ScheduleRule[]>> = {
   ],
 };
 
-function matches(rule: ScheduleRule, day: number, hour: number): boolean {
-  return rule.days.includes(day) && rule.hours.includes(hour);
+/** The Fandango slots that rediscover every venue and date, rather than patch what looks incomplete. */
+const FULL_SWEEP: readonly ScheduleRule[] = [
+  { days: [SATURDAY], hours: [18] },
+  { days: [TUESDAY], hours: [17] },
+];
+
+/** When a source was last scraped; undefined when it never was. */
+export type LastScrape = { readonly updatedAt: string } | undefined;
+
+const HOUR_MS = 3_600_000;
+
+function matches(rule: ScheduleRule, at: Date): boolean {
+  return rule.days.includes(at.getUTCDay()) && rule.hours.includes(at.getUTCHours());
+}
+
+/**
+ * Whether a slot has opened since the last scrape.
+ *
+ * GitHub starts scheduled runs hours late and drops many of them, so the hour a
+ * run starts at says little about the slot it was for. Every rule recurs weekly,
+ * so the search back for the latest slot ends within seven days.
+ */
+function slotOpenedSince(rules: readonly ScheduleRule[], last: LastScrape, at: Date): boolean {
+  let slot = Math.floor(at.getTime() / HOUR_MS) * HOUR_MS;
+  while (!rules.some((rule) => matches(rule, new Date(slot)))) slot -= HOUR_MS;
+  return last === undefined || Date.parse(last.updatedAt) < slot;
 }
 
 /**
@@ -89,32 +113,21 @@ export function runSlots(): Set<string> {
   return slots;
 }
 
-/**
- * Source ids due at this instant.
- *
- * The hour must land exactly on a scheduled slot, so a run started a few
- * minutes late by GitHub's queue still resolves to the same set.
- */
-export function dueSources(at: Date): string[] {
-  const day = at.getUTCDay();
-  const hour = at.getUTCHours();
+/** Source ids with a slot opened since they were last scraped. */
+export function dueSources(at: Date, scraped: Readonly<Record<string, LastScrape>>): string[] {
   return Object.entries(SCHEDULES)
-    .filter(([, rules]) => rules.some((rule) => matches(rule, day, hour)))
+    .filter(([id, rules]) => slotOpenedSince(rules, scraped[id], at))
     .map(([id]) => id)
     .sort();
 }
 
 /**
- * The Fandango runs that rediscover every venue and date.
- *
- * Saturday's standalone slot, and the first hour of the midweek watch — the
- * rest of that window re-scrapes only the schedules that look incomplete, so
- * it needs a full sweep to start from.
+ * Whether Fandango owes a full sweep: Saturday's slot, or the first hour of the
+ * midweek watch. The rest of that window re-scrapes only the schedules that look
+ * incomplete, so it needs a full sweep to start from.
  */
-export function isComprehensiveFandangoRun(at: Date): boolean {
-  const day = at.getUTCDay();
-  const hour = at.getUTCHours();
-  return (day === SATURDAY && hour === 18) || (day === TUESDAY && hour === 17);
+export function owesFullFandangoSweep(at: Date, last: LastScrape): boolean {
+  return slotOpenedSince(FULL_SWEEP, last, at);
 }
 
 /** Every source, for a manual run. */

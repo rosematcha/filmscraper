@@ -4,8 +4,8 @@ import { mergeDataset, DATASET_VERSION, type Dataset } from '../src/core/dataset
 import {
   allSources,
   describeSchedule,
-  dueSources,
-  isComprehensiveFandangoRun,
+  dueSources as dueSince,
+  owesFullFandangoSweep,
   runSlots,
 } from '../src/core/schedule.js';
 import type { VenueDay } from '../src/core/types.js';
@@ -17,8 +17,52 @@ const at = (day: number, hour: number): Date => {
   return new Date(base);
 };
 
+/** Due when everything was scraped a moment earlier: only a slot opening right now counts. */
+const dueSources = (now: Date): string[] => {
+  const last = { updatedAt: new Date(now.getTime() - 1).toISOString() };
+  return dueSince(now, Object.fromEntries(allSources().map((id) => [id, last])));
+};
+const isComprehensiveFandangoRun = (now: Date): boolean =>
+  owesFullFandangoSweep(now, { updatedAt: new Date(now.getTime() - 1).toISOString() });
+
 /** Every hour of a UTC day, for exhaustive "must not run" sweeps. */
 const ALL_HOURS = Array.from({ length: 24 }, (_, h) => h);
+
+describe('late and dropped runs', () => {
+  // Start times GitHub really gave these runs in September 2026.
+  const wednesday = '2026-09-16T14:03:37.329Z';
+  const scraped = (updatedAt: string) =>
+    Object.fromEntries(allSources().map((id) => [id, { updatedAt }]));
+
+  it('does the Saturday sweep when its run starts two hours late', () => {
+    const saturday = new Date('2026-09-19T19:54:44Z');
+    expect(dueSince(saturday, scraped(wednesday))).toEqual([
+      'fandango',
+      'sapl',
+      'stars-and-stripes',
+    ]);
+    expect(owesFullFandangoSweep(saturday, { updatedAt: wednesday })).toBe(true);
+  });
+
+  it('does everything when the first Tuesday run lands hours into the watch, then only patches', () => {
+    const tuesday = new Date('2026-09-22T19:58:43Z');
+    expect(dueSince(tuesday, scraped(wednesday))).toEqual(allSources());
+    expect(owesFullFandangoSweep(tuesday, { updatedAt: wednesday })).toBe(true);
+
+    const done = '2026-09-22T20:04:00Z';
+    const later = new Date('2026-09-22T22:48:04Z');
+    expect(dueSince(later, scraped(done))).toEqual(['fandango']);
+    expect(owesFullFandangoSweep(later, { updatedAt: done })).toBe(false);
+  });
+
+  it('has nothing to do when no slot has opened since the last scrape', () => {
+    expect(dueSince(new Date('2026-09-20T12:00:00Z'), scraped('2026-09-19T20:00:00Z'))).toEqual([]);
+  });
+
+  it('scrapes a source that has never been scraped', () => {
+    expect(dueSince(new Date('2026-09-20T12:00:00Z'), {})).toEqual(allSources());
+  });
+});
 
 describe('dueSources', () => {
   it('marks Saturday evening and the head of the midweek watch as comprehensive', () => {

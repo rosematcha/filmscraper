@@ -14,7 +14,7 @@ import { isDataset, mergeDataset, type Dataset } from './core/dataset.js';
 import { exportPublicDataset } from './core/export.js';
 import { isLedger, nextLedger, type LedgerState } from './core/ledger.js';
 import { dateRange } from './core/notes.js';
-import { allSources, dueSources, isComprehensiveFandangoRun } from './core/schedule.js';
+import { allSources, dueSources, owesFullFandangoSweep } from './core/schedule.js';
 import { aggregate, asListed } from './core/aggregate.js';
 import { runPipeline, todayIn } from './core/pipeline.js';
 import { laggingSources, postingSnapshot } from './core/posting.js';
@@ -180,7 +180,9 @@ if (unknownSources.length > 0) {
 const scheduledAt = new Date();
 const requested = options.all
   ? allSources()
-  : (options.sources ?? dueSources(scheduledAt)).filter((id) => DEFAULT_SOURCE_IDS.includes(id));
+  : (options.sources ?? dueSources(scheduledAt, previous?.sources ?? {})).filter((id) =>
+      DEFAULT_SOURCE_IDS.includes(id),
+    );
 
 // Nothing carried over means nothing to preserve, so scrape the lot.
 let sourceIds = previous === null ? allSources() : requested;
@@ -195,7 +197,7 @@ const scheduledHourlyFandango =
   sourceIds.includes('fandango') &&
   options.sources === undefined &&
   !options.all &&
-  !isComprehensiveFandangoRun(scheduledAt) &&
+  !owesFullFandangoSweep(scheduledAt, previous?.sources['fandango']) &&
   compatiblePrevious;
 
 if (scheduledHourlyFandango) {
