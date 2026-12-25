@@ -1,22 +1,28 @@
-import { humanList, weekdayOrDate } from './notes.js';
+import { dateRange, weekdayOrDate } from './notes.js';
+import { MIN_DATES_FOR_RUN } from './run.js';
 import type { AggregatedMovie, IsoDate, Showing } from './types.js';
 
-/**
- * The cell beside a film in the day and venue views.
- *
- * Both views answer a narrower question than the film table — "what is on
- * tonight", "what is on at Park North" — so the detail is the times, not the
- * run. Past a few venues or a few times the cell counts instead of listing.
- */
+const LIST = new Intl.ListFormat('en-US');
+export const list = (names: readonly string[]): string => LIST.format(names);
 
-/** Below this many venues on a day, each is named with its times. */
-const NAMED_VENUES = 3;
 /** Past this many times at one venue, the venue is named without them. */
 const NAMED_TIMES = 4;
 
 interface VenueTimes {
   readonly theater: string;
   readonly times: readonly string[];
+}
+
+/** Minutes into the evening a time falls: "12:45a" ends a night, it does not start the day. */
+function clock(time: string): number {
+  const [, hour = '0', minute = '0', half] = /^(\d+):(\d+)([ap])/.exec(time) ?? [];
+  const at = ((Number(hour) % 12) + (half === 'p' ? 12 : 0)) * 60 + Number(minute);
+  return at < 5 * 60 ? at + 24 * 60 : at;
+}
+
+/** Each time once, in the order they come round. */
+export function inOrder(times: Iterable<string>): string[] {
+  return [...new Set(times)].sort((a, b) => clock(a) - clock(b));
 }
 
 /** Times pooled per venue for one date, format variants folded together. */
@@ -28,7 +34,7 @@ function venuesOn(showings: readonly Showing[], date: IsoDate): VenueTimes[] {
     for (const time of showing.times) times.add(time);
     byTheater.set(showing.theater, times);
   }
-  return [...byTheater].map(([theater, times]) => ({ theater, times: [...times] }));
+  return [...byTheater].map(([theater, times]) => ({ theater, times: inOrder(times) }));
 }
 
 function timesOf(venue: VenueTimes): string {
@@ -37,26 +43,30 @@ function timesOf(venue: VenueTimes): string {
   return venue.times.join(', ');
 }
 
-/**
- * What a film is doing on one date: "7:00p at Park North, 9:15p at Stone
- * Oak", or "12 theaters" when it is everywhere.
- */
-export function dayDetail(
-  movie: AggregatedMovie,
-  date: IsoDate,
-  short: (name: string) => string,
-): string {
-  const venues = venuesOn(movie.showings, date);
-  if (venues.length === 0) return '';
-  if (venues.length > NAMED_VENUES) {
-    return `${String(venues.length)} theater${venues.length === 1 ? '' : 's'}`;
+export type Name = (date: IsoDate) => string;
+
+/** A run may skip this many days and still read as a run. */
+const MAX_GAP_DAYS = 2;
+
+/** Exactly these days: "Friday through Sunday", "Friday through Thursday except Monday". */
+export function daysNamed(dates: readonly IsoDate[], name: Name): string {
+  const first = dates[0] ?? '';
+  const last = dates.at(-1) ?? '';
+  const through = `${name(first)} through ${name(last)}`;
+  const missing = dateRange(first, last).filter((d) => !dates.includes(d));
+  if (missing.length === 0) return through;
+  if (missing.length <= MAX_GAP_DAYS && dates.length > MAX_GAP_DAYS * 2) {
+    return `${through} except ${list(missing.map(name))}`;
   }
-  return venues
-    .map((venue) => {
-      const times = timesOf(venue);
-      return times === '' ? short(venue.theater) : `${times} at ${short(venue.theater)}`;
-    })
-    .join(', ');
+  const runs: IsoDate[][] = [];
+  for (const date of dates) {
+    const run = runs.at(-1);
+    if (run && dateRange(run.at(-1) ?? '', date).length === 2) run.push(date);
+    else runs.push([date]);
+  }
+  return list(
+    runs.flatMap((run) => (run.length < MIN_DATES_FOR_RUN ? run.map(name) : daysNamed(run, name))),
+  );
 }
 
 /** Below this many dates at a venue, each is named with its times. */
@@ -89,9 +99,5 @@ export function venueDetail(
       })
       .join(', ');
   }
-  const inWindow = windowDates.filter((d) => d >= (dates[0] ?? '') && d <= (dates.at(-1) ?? ''));
-  const unbroken = inWindow.every((d) => dates.includes(d));
-  if (unbroken && dates.length === windowDates.length) return 'daily';
-  if (unbroken) return `${day(dates[0] ?? '')} through ${day(dates.at(-1) ?? '')}`;
-  return humanList(dates.map(day));
+  return dates.length === windowDates.length ? 'daily' : daysNamed(dates, day);
 }

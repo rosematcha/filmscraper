@@ -61,11 +61,6 @@ export interface SectionDef {
   readonly claimRank?: ClaimRank;
   readonly defaultOn: boolean;
   /**
-   * Whether the table starts unfolded. Everything about this week does; the
-   * long tails — next week, and the wide releases — start shut behind a count.
-   */
-  readonly defaultOpen?: boolean;
-  /**
    * Row order this table reads best in. A list of one-night screenings is
    * read by date; a list of wide releases by reach. The reader's own sort
    * choice overrides it only when they ask for something other than the
@@ -176,8 +171,7 @@ export function freeEntry(movie: AggregatedMovie): AggregatedMovie {
 
 /**
  * Below this many venues a film reads as a limited run rather than a wide
- * release. One number, because the tier sort and the "hide wide" filter must
- * agree about what wide means.
+ * release.
  */
 export const WIDE_THEATER_FLOOR = 4;
 
@@ -186,20 +180,6 @@ export const WIDE_THEATER_FLOOR = 4;
  * limit because an advance booking at five venues is itself the news.
  */
 export const NAMED_THEATER_LIMIT_FOR_UPCOMING = 5;
-
-/**
- * Whether a reach filter drops this film.
- *
- * Both settings prune the same axis from opposite ends: one hides what is
- * unmissable, the other what is a single booking. Together they leave the
- * middle — a film at a handful of theaters, which is the easiest thing to
- * miss and the whole point of the list.
- */
-function hiddenByReach(movie: AggregatedMovie, options: SectionOptions): boolean {
-  const venues = movie.theaters.length;
-  if (options.hideWide === true && venues >= WIDE_THEATER_FLOOR) return true;
-  return options.hideSingle === true && venues <= 1;
-}
 
 /** True when this source listed the film at all. */
 function playsAt(movie: AggregatedMovie, sourceId: string): boolean {
@@ -307,9 +287,6 @@ export const SECTIONS: readonly SectionDef[] = [
     hint: 'On sale for the week after the window',
     mode: 'upcoming',
     defaultOn: true,
-    // Shut by default: it is a week nobody asked about yet, and its count in
-    // the header is enough to say whether opening it is worth it.
-    defaultOpen: false,
     order: 'soonest',
     match: (movie) => !movie.isFixture,
   },
@@ -349,18 +326,12 @@ export interface SectionOptions {
   readonly tables: readonly string[];
   /** Drop non-English releases from the output entirely. */
   readonly excludeForeign: boolean;
-  /** Drop films playing widely enough to be unmissable. */
-  readonly hideWide?: boolean;
-  /** Drop films playing a single theater. */
-  readonly hideSingle?: boolean;
   readonly currentYear: number;
 }
 
 export const DEFAULT_SECTION_OPTIONS: SectionOptions = {
   tables: DEFAULT_TABLE_IDS,
   excludeForeign: false,
-  hideWide: false,
-  hideSingle: false,
   currentYear: new Date().getFullYear(),
 };
 
@@ -427,15 +398,13 @@ function bucketsOf(active: readonly SectionDef[]): Buckets {
  * Venue tables are answered first and unconditionally: "what is on at the
  * library this week" is a question about the venue, and nearly every film it
  * screens is also a revival, so letting the events table claim the row first
- * would leave the library table permanently empty. The reach filters prune the
- * listing, not the venue question, which is why they are checked after.
+ * would leave the library table permanently empty.
  */
 function placeMovie(
   movie: AggregatedMovie,
   buckets: Buckets,
   collected: Map<string, AggregatedMovie[]>,
   ctx: SectionContext,
-  hidden: boolean,
 ): boolean {
   let claimed = false;
   for (const section of buckets.venue) {
@@ -445,7 +414,6 @@ function placeMovie(
     // only a film with nowhere else to play moves.
     if (movie.sources.length === 1) claimed = true;
   }
-  if (hidden) return true;
   // A row belongs to one partition, not to every partition it qualifies for:
   // a revival that is also non-English is listed once, under whichever table
   // comes first.
@@ -490,16 +458,13 @@ export function buildSections(
 
   for (const movie of movies) {
     if (movie.foreign && options.excludeForeign) continue;
-    const taken = placeMovie(movie, buckets, collected, ctx, hiddenByReach(movie, options));
+    const taken = placeMovie(movie, buckets, collected, ctx);
     if (!taken) main.push(movie);
   }
 
   for (const section of active.filter((s) => s.mode === 'upcoming')) {
     const upcoming = (extras.upcoming ?? []).filter(
-      (movie) =>
-        section.match(movie, ctx) &&
-        !(movie.foreign && options.excludeForeign) &&
-        !hiddenByReach(movie, options),
+      (movie) => section.match(movie, ctx) && !(movie.foreign && options.excludeForeign),
     );
     collected.get(section.id)?.push(...upcoming);
   }

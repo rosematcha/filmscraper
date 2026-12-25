@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { SECTIONS } from './tables';
+import { SECTIONS } from '@core/core/sections.js';
 import { fetchWithPolicy } from '@core/net/fetch.js';
 
 const TURNSTILE_KEY: string | undefined = import.meta.env.VITE_TURNSTILE_SITE_KEY;

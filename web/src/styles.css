@@ -1,879 +1,565 @@
-/*
- * Deliberately close to unstyled. The table is the product; everything here
- * exists to keep the movie titles the most interesting thing on screen.
- */
+/* The page on top of @rosematcha/design. Only what the library does not cover. */
 
-/*
- * Dark is the default: this gets read at night, deciding what to see this
- * week, and a white page is the wrong thing to hand someone then. Light is
- * the override, for whoever asks for it.
- *
- * Neutrals are tinted warm so nothing reads as pure grey, and --muted sits
- * above the 4.5:1 contrast floor rather than just below it, which is what
- * made the settings line hard to read.
- */
 :root {
-  --paper: oklch(17% 0.006 85);
-  --ink: oklch(96% 0.006 85);
-  --muted: oklch(78% 0.008 85);
-  --faint: oklch(60% 0.007 85);
-  --rule: oklch(33% 0.006 85);
-  --field: oklch(21% 0.006 85);
-  /* Links carry the ink colour and announce themselves with an underline;
-     a coloured link was the one saturated thing on an otherwise grey page. */
-  --link: oklch(96% 0.006 85);
-
-  --sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, monospace;
-
-  color-scheme: dark;
+  --accent: var(--series-1);
+  /* One row of controls and its padding; the table's headings stop under it. */
+  --bar-h: 63px;
 }
 
-@media (prefers-color-scheme: light) {
-  :root {
-    --paper: oklch(99% 0.004 85);
-    --ink: oklch(18% 0.008 85);
-    --muted: oklch(40% 0.007 85);
-    --faint: oklch(58% 0.006 85);
-    --rule: oklch(88% 0.005 85);
-    --field: oklch(97% 0.005 85);
-    --link: oklch(18% 0.008 85);
-
-    color-scheme: light;
-  }
+:root:not([data-light]) {
+  --paper: #221a1d;
+  --ink: #fdf2f6;
 }
 
-* {
-  box-sizing: border-box;
+/* --- the bar --- */
+
+.rm-header-in {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  gap: 10px;
+  min-height: calc(var(--bar-h) - 1px);
 }
 
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+
+.below {
+  padding-top: 10px;
+}
+
+.filters > .rm-button,
+.rm-dates {
+  flex: none;
   white-space: nowrap;
-  border: 0;
 }
 
-body {
-  margin: 0;
-  background: var(--paper);
-  color: var(--ink);
-  font-family: var(--sans);
-  font-size: 15px;
-  line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
+.rm-menu > button {
+  white-space: nowrap;
 }
 
-main {
-  max-width: 68rem;
-  margin: 0 auto;
-  padding: 3rem 1.5rem 6rem;
+/* A long place or theater name gives way to the buttons after it. */
+.distance {
+  min-width: 0;
 }
 
-.hero {
-  margin-bottom: 1.25rem;
+.theaters {
+  min-width: 116px;
 }
 
-.hero__kicker {
-  margin: 0 0 0.25rem;
-  color: var(--faint);
-  font-family: var(--mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.hero h1 {
-  margin: 0;
-  color: var(--ink);
-  font-family: var(--sans);
-  font-size: clamp(2rem, 5vw, 3.6rem);
-  font-weight: 500;
-  letter-spacing: -0.04em;
-  line-height: 1;
-}
-
-.hero__lede {
-  margin: 0.7rem 0 0;
-  color: var(--muted);
-  font-size: 1rem;
-}
-
-.date-presets {
-  display: flex;
-  gap: 0.35rem;
-  margin-bottom: 1.25rem;
-}
-
-.date-presets button {
-  color: var(--muted);
-  background: var(--field);
-  border: 1px solid var(--rule);
-  border-radius: 999px;
-  padding: 0.35rem 0.75rem;
-  font-size: 0.75rem;
-}
-
-.date-presets button:hover,
-.date-presets button.active {
-  color: var(--ink);
-  border-color: var(--muted);
-}
-
-h1 {
-  margin: 0 0 2rem;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  font-family: var(--mono);
-  letter-spacing: 0.02em;
-  color: var(--muted);
-}
-
-/* --- controls: one line of settings, not a form to fill out --- */
-
-/* Inputs are underlines rather than boxes: the row reads as a line of
-   settings instead of a form waiting to be filled out. */
-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.4rem 1.1rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--rule);
-  font-size: 0.8125rem;
-  color: var(--muted);
-}
-
-label {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.35rem;
-  font-size: 0.8125rem;
-  color: var(--muted);
-}
-
-input[type='text'],
-input[type='date'],
-input[type='number'],
-input[type='search'],
-select {
-  font: inherit;
-  font-size: 0.8125rem;
-  color: var(--ink);
-  background: none;
-  border: 0;
-  border-bottom: 1px solid var(--rule);
-  border-radius: 0;
-  padding: 0.1rem 0.1rem 0.15rem;
-}
-
-select {
-  appearance: none;
-  background: var(--field);
-  border: 1px solid var(--rule);
-  border-radius: 3px;
-  padding: 0.22rem 1.5rem 0.22rem 0.45rem;
-}
-
-input:focus {
-  outline: none;
-  border-bottom-color: var(--ink);
-}
-
-input[type='text'] {
-  width: 6rem;
-}
-
-input[type='search'] {
-  width: 12rem;
-}
-
-/* The spinner is the ugliest control the platform ships; the stepper below
-   replaces it in both engines. */
-input[type='number'] {
-  width: 2.2rem;
-  text-align: center;
-  appearance: textfield;
-  -moz-appearance: textfield;
-}
-
-input[type='number']::-webkit-outer-spin-button,
-input[type='number']::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-
-input[type='date']::-webkit-calendar-picker-indicator {
-  opacity: 0.4;
-  cursor: pointer;
-}
-
-input[type='date']::-webkit-calendar-picker-indicator:hover {
-  opacity: 0.8;
-}
-
-/* An address needs the room a ZIP does not. */
-.anchor input[type='text'] {
-  width: 14rem;
+.filters .rm-menu > button {
   max-width: 100%;
 }
 
-input:focus-visible,
-button:focus-visible {
-  outline: 1px solid var(--ink);
-  outline-offset: 2px;
+.filters .rm-menu > button > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-button {
-  font: inherit;
-  font-size: 0.9375rem;
-  color: var(--paper);
-  background: var(--ink);
-  border: 1px solid var(--ink);
-  border-radius: 3px;
-  padding: 0.35rem 0.9rem;
-  cursor: pointer;
+.rm-menu > button[data-on] {
+  border-color: var(--accent);
 }
 
-button:disabled {
-  cursor: default;
-  opacity: 0.45;
-}
-
-/* --- miles stepper: our own −/+ in the markers' weight --- */
-
-.stepper {
-  display: inline-flex;
-  align-items: baseline;
-}
-
-.stepper button {
-  font: inherit;
-  font-size: 0.8125rem;
-  color: var(--faint);
-  background: none;
-  border: 0;
-  /* 3px of tap room on every side. The margin and the focus outline take it
-     back, so nothing on screen changes. The position keeps it above the number. */
-  position: relative;
-  padding: 3px calc(0.25rem + 3px);
-  margin: -3px;
-  border-radius: 6px;
-  outline-offset: -1px;
-  cursor: pointer;
-}
-
-.stepper button:hover:not(:disabled) {
-  color: var(--ink);
-}
-
-.stepper button:disabled {
-  opacity: 0.35;
-}
-
-/* --- status --- */
-
-.status {
-  margin: 1.25rem 0 0;
-  font-family: var(--mono);
-  font-size: 0.75rem;
-  line-height: 1.7;
-  color: var(--faint);
-}
-
-.error {
-  color: oklch(52% 0.17 27);
-}
-
-@media (prefers-color-scheme: dark) {
-  .error {
-    color: oklch(74% 0.15 27);
-  }
-}
-
-.warning {
-  margin: 1.5rem 0 0;
-  padding-left: 0.75rem;
-  border-left: 1px solid var(--rule);
-  font-size: 0.8125rem;
-  color: var(--muted);
-  max-width: 62ch;
-}
-
-.warning p {
-  margin: 0;
-}
-
-.warning p + p {
-  margin-top: 0.5rem;
-}
-
-/* --- results --- */
-
-.summary {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-  margin: 2.5rem 0 0.25rem;
-  font-size: 0.75rem;
+.distance > button > svg:first-child {
+  width: 17px;
+  height: 17px;
   color: var(--muted);
 }
 
-/* Same treatment as the options toggle, so every control on the page reads as
-   one family rather than a mix of buttons and links. */
-.summary button {
-  font: inherit;
-  font-size: 0.75rem;
-  color: var(--muted);
-  background: var(--field);
-  border: 1px solid var(--rule);
-  border-radius: 3px;
-  padding: 0.25rem 0.6rem;
-  text-align: center;
-  cursor: pointer;
+.distance > button[aria-expanded='true'] > svg:first-child {
+  transform: none;
 }
 
-.summary button:hover {
-  color: var(--ink);
-  border-color: var(--muted);
+.distance > .rm-menu-panel {
+  gap: 12px;
+  padding: 14px;
+  width: 248px;
 }
 
-.summary .group {
-  display: flex;
-  gap: 0.5rem;
-}
-
-/* Fixed to the wider label so toggling does not shift the neighbouring button. */
-.summary .group button:first-child {
-  width: 8.5rem;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-th {
-  text-align: left;
-  font-size: 0.6875rem;
-  font-weight: 500;
-  text-transform: lowercase;
-  letter-spacing: 0.04em;
-  color: var(--faint);
-  padding: 0.5rem 1rem 0.5rem 0;
-  border-bottom: 1px solid var(--rule);
-}
-
-td {
-  padding: 0.6rem 1rem 0.6rem 0;
-  border-bottom: 1px solid var(--rule);
-  vertical-align: baseline;
-}
-
-td:last-child,
-th:last-child {
-  padding-right: 0;
-}
-
-.title {
-  width: 40%;
-}
-
-/* Twenty-five underlined rows read as a wall of rules rather than a list of
-   films, and every title in the column is a link anyway — so the underline
-   says nothing until the pointer is on one. */
-.title a {
-  color: var(--link);
-  text-decoration: none;
-}
-
-.title a:hover {
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  text-decoration-color: var(--muted);
-}
-
-/* Ticket links for a row that merged several chains' listings of one event. */
-.title__links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.15rem 0.6rem;
-  margin-top: 0.15rem;
-  font-size: 0.8em;
-  color: var(--muted);
-}
-
-.title__links a {
-  color: var(--muted);
-  text-decoration: none;
-}
-
-.title__links a:hover {
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.notes {
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-
-.showtimes {
-  width: 30%;
-  color: var(--ink);
-  font-size: 0.8125rem;
-}
-
-.showtimes__list {
+.distance > [aria-expanded='true'] + .rm-menu-panel {
   display: grid;
-  gap: 0.22rem;
 }
 
-.showtimes__list a {
-  display: block;
-  color: var(--link);
-  text-decoration: none;
+.distance .rm-stepper {
+  justify-content: space-between;
 }
 
-.showtimes__list a:hover {
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.showtimes__theater {
-  display: block;
-  color: var(--muted);
-  font-size: 0.75rem;
-}
-
-.muted {
-  color: var(--faint);
-}
-
-.reach {
-  width: 7rem;
-  color: var(--faint);
-  font-size: 0.8125rem;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  position: relative;
-  cursor: help;
-}
-
-.reach:hover,
-.reach:focus-visible {
-  color: var(--ink);
-  outline: none;
-}
-
-/* The counts answer "how wide"; this answers "where and when", on demand. */
-.reach__detail {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 0.25rem);
-  z-index: 2;
+.distance .rm-error-slot:empty {
   display: none;
-  width: max-content;
-  max-width: 22rem;
-  padding: 0.6rem 0.75rem;
-  background: var(--paper);
-  border: 1px solid var(--rule);
-  border-radius: 3px;
+}
+
+/* The chain list is taller than a phone. */
+.theaters > .rm-menu-panel {
+  max-height: calc(100dvh - var(--bar-h) - 72px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.show {
+  margin-left: auto;
+}
+
+.copy {
+  margin-left: auto;
+  flex: none;
+}
+
+/* The words come first in the markup so a failed copy replaces them, not the icon. */
+.copy .mark {
+  order: -1;
+}
+
+/* --- around the table --- */
+
+main.rm-wrap {
+  padding-block: 4px 36px;
+}
+
+.notices {
+  display: flex;
+  gap: 8px;
+  margin: 14px 0 0;
   color: var(--muted);
-  font-size: 0.75rem;
-  white-space: normal;
-  text-align: left;
+  font-size: 15px;
+  line-height: 1.35;
 }
 
-.reach:hover .reach__detail,
-.reach:focus-visible .reach__detail {
-  display: block;
+.notices svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  margin-top: 1px;
+  color: var(--status-warn);
 }
 
-/* Keep the last rows' panels on screen. */
-tbody tr:nth-last-child(-n + 3) .reach__detail {
-  top: auto;
-  bottom: calc(100% + 0.25rem);
+.rm-shell {
+  padding: 14px 0 0;
 }
 
-.reach__heading {
-  display: block;
-  color: var(--faint);
-  font-size: 0.6875rem;
-  letter-spacing: 0.04em;
+.rm-empty {
+  margin-top: 18px;
 }
 
-.reach__list {
-  display: block;
-  color: var(--ink);
-  margin-bottom: 0.4rem;
-}
-
-.reach__list:last-child {
-  margin-bottom: 0;
+.rm-shell > .rm-empty {
+  margin-top: 0;
 }
 
 pre {
-  margin: 0.75rem 0 0;
-  padding: 1rem;
-  background: var(--field);
-  border: 1px solid var(--rule);
-  border-radius: 3px;
-  font-family: var(--mono);
-  font-size: 0.75rem;
-  line-height: 1.6;
+  margin: 18px 0;
+  padding: 16px;
+  background: var(--layer);
+  border-radius: var(--radius);
+  font:
+    13px/1.6 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
   overflow-x: auto;
 }
 
-@media (max-width: 760px) {
-  main {
-    padding: 2rem 1rem 4rem;
+footer > p {
+  margin: 0;
+  padding: 16px 0 48px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 15px;
+}
+
+footer a,
+.links a {
+  text-underline-offset: 3px;
+  text-decoration-color: var(--edge);
+}
+
+/* --- the table --- */
+
+.films th,
+.films td {
+  text-align: left;
+  vertical-align: middle;
+}
+
+.films th {
+  top: var(--bar-h);
+  background: var(--paper);
+}
+
+.films th button {
+  justify-content: flex-start;
+}
+
+.films th:first-child {
+  width: 38%;
+}
+
+.films td {
+  height: 46px;
+  padding-block: 5px;
+}
+
+.films td:nth-child(2),
+.films td:nth-child(3),
+.tags {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+.films th:last-child,
+.films td:last-child {
+  width: 48px;
+  padding-inline: 0 6px;
+}
+
+.films td .rm-row-toggle {
+  width: 36px;
+  min-height: 36px;
+  margin-left: auto;
+  padding: 0;
+  justify-content: center;
+}
+
+.film {
+  font-weight: 560;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+/* On the cells, not the row: Chrome leaves a row's old color behind when its cells fade. */
+.films tbody.on td {
+  background: var(--wash);
+}
+
+.films tbody tr:not(.rm-detail) {
+  cursor: pointer;
+}
+
+.films tbody tr:not(.rm-detail) > td {
+  transition: background-color var(--duration);
+}
+
+@media (hover: hover) {
+  .films tbody:not(.on) tr:hover > td {
+    background: color-mix(in srgb, var(--accent) 9%, transparent);
+  }
+}
+
+.films tbody tr:not(.rm-detail):active > td {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+/* --- an opened row --- */
+
+.films .rm-detail td {
+  width: auto;
+  height: auto;
+  padding: 0;
+  color: var(--ink);
+}
+
+.detail {
+  padding: 2px 12px 14px;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 0;
+  padding-bottom: 10px;
+  font-weight: 450;
+  color: var(--muted);
+}
+
+.detail h3 {
+  margin: 4px 0 6px;
+  font: 560 15px/1.3 var(--copy);
+}
+
+.times {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 2px 24px;
+  margin: 0 0 14px;
+}
+
+.times div {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+}
+
+.times dt {
+  color: var(--muted);
+}
+
+.times dd {
+  margin: 0;
+}
+
+.venues {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  columns: 2;
+  column-gap: 32px;
+}
+
+.venues li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 12px;
+  padding: 4px 0;
+  break-inside: avoid;
+}
+
+.venues li:only-child {
+  column-span: all;
+}
+
+.films .venues button {
+  display: inline;
+  width: auto;
+  min-height: 0;
+  padding: 0;
+  font-weight: 500;
+  line-height: 1.35;
+  text-decoration: underline;
+  text-decoration-color: var(--edge);
+  text-underline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .venues button:hover {
+    text-decoration-color: var(--accent);
+  }
+}
+
+.venues .miles,
+.venues .when {
+  color: var(--muted);
+}
+
+.venues .when {
+  grid-column: 1 / -1;
+}
+
+/* --- narrower --- */
+
+@media (max-width: 900px) {
+  .show {
+    width: 38px;
+    padding: 0;
+    margin-left: 0;
   }
 
-  form {
-    gap: 0.65rem 0.85rem;
-  }
-
-  .find {
-    flex-basis: 100%;
-  }
-
-  input[type='search'] {
-    width: min(18rem, 70vw);
-  }
-
-  table,
-  tbody,
-  tr,
-  td {
-    display: block;
-  }
-
-  thead {
+  .show span {
     display: none;
   }
 
-  tr {
-    padding: 0.85rem 0;
-    border-bottom: 1px solid var(--rule);
+  /* The rail becomes a strip sooner than the library does it: a table needs the width. */
+  .rm-shell {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
   }
 
-  td {
+  .rm-rail {
+    position: static;
+    display: flex;
+    overflow-x: auto;
+    gap: 6px;
+    padding: 3px;
+    margin: -3px;
+    scrollbar-width: none;
+  }
+
+  .rm-rail button {
+    flex: none;
+    width: auto;
+    border: 1px solid var(--edge);
+    padding: 0 12px;
+  }
+}
+
+@media (max-width: 650px) {
+  :root {
+    --bar-h: 65px;
+  }
+
+  .filters {
+    gap: 8px;
+  }
+
+  .theaters {
+    flex: 1 0 116px;
+  }
+
+  .filters .rm-menu > button {
+    width: 100%;
+  }
+
+  .filters .rm-menu > button > span {
+    flex: 1;
+    text-align: left;
+  }
+
+  .rm-dates {
+    flex: 1;
+    justify-content: flex-start;
+  }
+
+  .show {
+    width: 44px;
+  }
+
+  /* A row folds to a title and one line under it. */
+  .films,
+  .films thead,
+  .films tbody,
+  .films tr {
+    display: block;
+  }
+
+  .films thead tr {
+    display: flex;
+    gap: 20px;
+    padding-left: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .films th,
+  .films th:first-child,
+  .films th:last-child {
+    position: static;
     width: auto;
     padding: 0;
     border: 0;
   }
 
-  .title {
-    margin-bottom: 0.35rem;
-    width: auto;
-    font-size: 1rem;
+  .films tbody tr:not(.rm-detail) {
+    position: relative;
+    min-height: 58px;
+    padding: 7px 48px 7px 12px;
+    font-size: 15px;
+    line-height: 1.3;
   }
 
-  .showtimes {
-    width: auto;
-    margin-bottom: 0.35rem;
+  .films td {
+    display: block;
+    height: auto;
+    padding: 0;
   }
 
-  .notes {
-    margin-bottom: 0.35rem;
+  .films td:nth-child(2),
+  .films td:nth-child(3) {
+    display: inline;
   }
 
-  .reach {
-    width: auto;
-    font-size: 0.75rem;
+  .films td:nth-child(2)::after {
+    content: ', ';
   }
 
-  .reach__detail {
-    left: 0;
-    right: auto;
+  .films td:nth-child(4) {
+    position: absolute;
+    top: calc(50% - 22px);
+    right: 0;
+    width: 44px;
+    padding: 0;
+  }
+
+  .films td .rm-row-toggle {
+    width: 44px;
+    min-height: 44px;
+  }
+
+  .film {
+    font-size: 16px;
+  }
+
+  .venues {
+    columns: 1;
+  }
+
+  .venues li {
+    padding: 0;
+  }
+
+  /* A full thumb tall; the line under the name tucks back up into it. */
+  .films .venues button {
+    padding: 12px 0;
+  }
+
+  .venues .miles {
+    padding-top: 12px;
+  }
+
+  .venues .when {
+    margin-top: -12px;
+    padding-bottom: 4px;
+    pointer-events: none;
+  }
+
+  .links {
+    padding: 0;
+  }
+
+  .links a {
+    padding-block: 12px;
   }
 }
 
-.empty {
-  margin: 2.5rem 0 0;
-  color: var(--muted);
-  max-width: 62ch;
-}
-
-/* --- option menus ---
-   Each group is a small overlay anchored to its button. Absolutely
-   positioned on purpose: opening one must not move the table underneath. */
-
-.menu {
-  position: relative;
-  display: inline-block;
-}
-
-.menu__btn {
-  font: inherit;
-  font-size: 0.8125rem;
-  color: var(--muted);
-  background: none;
-  border: 0;
-  border-bottom: 1px solid transparent;
-  border-radius: 0;
-  padding: 0.1rem 0 0.15rem;
-  cursor: pointer;
-}
-
-.menu__btn:hover,
-.menu__btn[aria-expanded='true'] {
-  color: var(--ink);
-  border-bottom-color: var(--rule);
-}
-
-.menu__btn .n {
-  color: var(--faint);
-}
-
-.menu__list {
-  position: absolute;
-  z-index: 5;
-  top: 1.7rem;
-  left: 0;
-  min-width: 13rem;
-  background: var(--paper);
-  border: 1px solid var(--rule);
-  border-radius: 3px;
-  padding: 0.15rem 0;
-}
-
-/* Right-anchored when the button sits near the right edge. */
-.menu__list--right {
-  left: auto;
-  right: 0;
-}
-
-.menu__bulk {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.35rem 0.7rem 0.4rem;
-  border-bottom: 1px solid var(--rule);
-  font-size: 0.6875rem;
-  font-family: var(--mono);
-  letter-spacing: 0.04em;
-  color: var(--faint);
-}
-
-.menu__bulk button {
-  font: inherit;
-  color: var(--faint);
-  background: none;
-  border: 0;
-  padding: 0;
-  cursor: pointer;
-}
-
-.menu__bulk button:hover {
-  color: var(--ink);
-}
-
-.menu__row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.3rem 0.7rem;
-}
-
-.menu__row + .menu__row {
-  border-top: 1px solid var(--rule);
-}
-
-.menu__hint {
-  font-size: 0.6875rem;
-  color: var(--faint);
-}
-
-/* A setting is a word, not a checkbox: on reads as plain text, off is struck
-   through. Half the height of a checkbox grid and says the same thing. */
-.word {
-  font: inherit;
-  font-size: 0.8125rem;
-  color: var(--ink);
-  background: none;
-  border: 0;
-  border-radius: 0;
-  padding: 0;
-  text-align: left;
-  cursor: pointer;
-}
-
-.word[aria-pressed='false'] {
-  color: var(--faint);
-  text-decoration: line-through;
-}
-
-.word:hover {
-  color: var(--link);
-}
-
-/* --- collapsed tables ---
-   Everything but this week folds to a header line carrying its own count. */
-
-.sect {
-  border-bottom: 1px solid var(--rule);
-}
-
-.sect__head {
-  display: flex;
-  align-items: baseline;
-  gap: 0.6rem;
-  width: 100%;
-  font: inherit;
-  font-size: 0.8125rem;
-  font-family: var(--mono);
-  color: var(--muted);
-  background: none;
-  border: 0;
-  border-radius: 0;
-  padding: 0.55rem 0;
-  text-align: left;
-  cursor: pointer;
-}
-
-.sect__head:hover {
-  color: var(--ink);
-}
-
-.sect__marker,
-.sect__count {
-  color: var(--faint);
-}
-
-.sect__body {
-  padding-bottom: 0.75rem;
-}
-
-/* The nested table has its own rules; the section's own bottom border is the
-   one that separates it from the next header. */
-.sect__body tr:last-child td {
-  border-bottom: 0;
-}
-
-/* The day and venue views answer a narrower question, so the second column
-   carries times rather than a description of the run. */
-.detail {
-  font-variant-numeric: tabular-nums;
-}
-
-/* How old the listings are leads the note block: everything below it is only
-   worth reading once you know when it was true. */
-.warning__age {
-  color: var(--faint);
-}
-
-/* --- narrow screens ---
-   The reach column is a hover panel and a set of counts, neither of which a
-   phone can use, so it goes and the title gets the room. */
-
-@media (max-width: 40rem) {
-  main {
-    padding: 1.5rem 1rem 4rem;
-  }
-
-  form {
-    gap: 0.5rem 0.9rem;
-  }
-
-  .anchor input[type='text'] {
-    width: 100%;
-  }
-
-  .title {
-    width: auto;
-  }
-
-  th.reach,
-  td.reach {
+/* The smallest phones have room for the words or the icons beside them, not both. */
+@media (max-width: 370px) {
+  .rm-dates > svg,
+  .distance > button > svg:first-child,
+  .copy .mark {
     display: none;
   }
 
-  /* Notes carry the value, so they get their own line rather than a column
-     three words wide. */
-  tbody tr {
-    display: block;
-    padding: 0.6rem 0;
-    border-bottom: 1px solid var(--rule);
-  }
-
-  tbody td {
-    display: block;
-    padding: 0;
-    border-bottom: 0;
-  }
-
-  .notes {
-    margin-top: 0.15rem;
-  }
-
-  .summary {
-    flex-wrap: wrap;
+  .rm-dates {
+    padding-left: 6px;
   }
 }
 
-/* --- footer --- */
-
-footer {
-  margin-top: 4rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--rule);
-  font-size: 0.75rem;
-  color: var(--muted);
-}
-
-footer a {
-  color: var(--link);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  text-decoration-color: var(--faint);
-}
-
-footer a:hover {
-  text-decoration-color: var(--ink);
-}
+/* --- the email signup, on the dev server only --- */
 
 footer button {
-  font: inherit;
-  font-size: 0.75rem;
-  color: var(--link);
-  background: none;
-  border: 0;
-  padding: 0;
+  color: var(--muted);
   text-decoration: underline;
-  text-underline-offset: 2px;
-  text-decoration-color: var(--faint);
-  cursor: pointer;
+  text-underline-offset: 3px;
 }
 
-footer button:hover {
-  text-decoration-color: var(--ink);
+footer > p button {
+  margin-left: 8px;
 }
 
-/* --- email signup --- */
-
-/* Opened from the footer link, so a reader who never subscribes never sees a
-   form at all. */
 .subscribe {
-  margin-top: 3rem;
+  padding-bottom: 48px;
 }
 
-.subscribe__form {
-  margin-top: 0.75rem;
+.subscribe__form,
+.optgroup__items {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.subscribe__form label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .subscribe__note {
   flex-basis: 100%;
-  margin: 0.25rem 0 0;
-  font-size: 0.75rem;
-  color: var(--muted);
   max-width: 62ch;
+  color: var(--muted);
+  font-size: 14px;
 }

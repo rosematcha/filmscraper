@@ -530,38 +530,6 @@ describe('highlight tables', () => {
     const sections = buildSections([film('Spider-Man', week)], only('free'), window);
     expect(sections.find((s) => s.id === 'free')).toBeUndefined();
   });
-
-  describe('reach filters', () => {
-    const wide = film('Wide', week, { theaters: ['A', 'B', 'C', 'D', 'E'] });
-    const middle = film('Middle', week, { theaters: ['A', 'B'] });
-    const single = film('Single', week, { theaters: ['A'] });
-    const all = [wide, middle, single];
-
-    it('drops wide releases and keeps the rest', () => {
-      const sections = buildSections(all, { ...only(), hideWide: true }, window);
-      expect(titles(sections, 'main')).toEqual(['Middle', 'Single']);
-    });
-
-    it('drops one-theater bookings and keeps the rest', () => {
-      const sections = buildSections(all, { ...only(), hideSingle: true }, window);
-      expect(titles(sections, 'main')).toEqual(['Wide', 'Middle']);
-    });
-
-    it('leaves only the middle when both are on', () => {
-      const sections = buildSections(all, { ...only(), hideWide: true, hideSingle: true }, window);
-      expect(titles(sections, 'main')).toEqual(['Middle']);
-    });
-
-    it('still answers a venue table in full', () => {
-      // "What is on at the library" is asked for by name, so pruning the
-      // listing must not prune the answer — the same reasoning that exempts
-      // these tables from the radius.
-      const atLibrary = film('Library Only', week, { theaters: ['Central'], sources: ['sapl'] });
-      const sections = buildSections([atLibrary], { ...only('library'), hideSingle: true }, window);
-      expect(titles(sections, 'library')).toEqual(['Library Only']);
-      expect(titles(sections, 'main')).toEqual([]);
-    });
-  });
 });
 
 describe('claimed rows', () => {
@@ -652,19 +620,6 @@ describe('coming soon and the ledger', () => {
     const fixture = film('Fixture', ['2026-08-20'], { isFixture: true });
     const sections = buildSections([], only('coming'), window, { upcoming: [later, fixture] });
     expect(titles(sections, 'coming')).toEqual(['Later']);
-  });
-
-  it('applies the reach filters to what is coming', () => {
-    const wide = film('Wide', ['2026-08-20'], { theaters: ['a', 'b', 'c', 'd'] });
-    const one = film('Single', ['2026-08-20']);
-    const shown = buildSections([], { ...only('coming'), hideWide: true }, window, {
-      upcoming: [wide, one],
-    });
-    expect(titles(shown, 'coming')).toEqual(['Single']);
-    const hidden = buildSections([], { ...only('coming'), hideSingle: true }, window, {
-      upcoming: [wide, one],
-    });
-    expect(titles(hidden, 'coming')).toEqual(['Wide']);
   });
 
   it('is absent without anything upcoming', () => {

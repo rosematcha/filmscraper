@@ -203,7 +203,7 @@ function toRow(
 }
 
 /** The Link cell: one "Showtimes" link, or a link per operator when they differ. */
-export function linkCell(row: SortedMovie): string {
+export function linkCell(row: Pick<SortedMovie, 'links' | 'url'>): string {
   if (row.links.length === 0) return `[Showtimes](${row.url})`;
   return row.links.map((link) => `[${cell(link.label)}](${link.url})`).join(' · ');
 }
@@ -254,7 +254,18 @@ export function renderRows(
   return renderSections(result, options, theaterNames, sectionOptions).flatMap((s) => s.rows);
 }
 
-const HEADER = ['| Movie | Link | Notes |', '|-------|------|-------|'];
+/** One markdown table, under its heading when it has one. */
+export function markdownTable(
+  heading: string | null,
+  rows: readonly Pick<SortedMovie, 'movie' | 'links' | 'url' | 'notes'>[],
+): string {
+  return [
+    ...(heading === null ? [] : [`### ${heading}`, '']),
+    '| Movie | Link | Notes |',
+    '|-------|------|-------|',
+    ...rows.map((row) => `| ${cell(row.movie.title)} | ${linkCell(row)} | ${cell(row.notes)} |`),
+  ].join('\n');
+}
 
 export function renderMarkdown(
   result: ScrapeResult,
@@ -262,20 +273,14 @@ export function renderMarkdown(
   theaterNames: Readonly<Record<string, string>>,
   sectionOptions: SectionOptions = DEFAULT_SECTION_OPTIONS,
 ): string {
-  const blocks: string[] = [];
-  for (const section of renderSections(result, options, theaterNames, sectionOptions)) {
-    if (section.rows.length === 0) continue;
-    const lines = section.heading ? [`### ${section.heading}`, '', ...HEADER] : [...HEADER];
-    for (const row of section.rows) {
-      lines.push(`| ${cell(row.movie.title)} | ${linkCell(row)} | ${cell(row.notes)} |`);
-    }
-    blocks.push(lines.join('\n'));
-  }
-  return blocks.join('\n\n');
+  return renderSections(result, options, theaterNames, sectionOptions)
+    .filter((section) => section.rows.length > 0)
+    .map((section) => markdownTable(section.heading, section.rows))
+    .join('\n\n');
 }
 
 /** Warnings rendered beneath the table so a thin result is never mistaken for a complete one. */
-export function renderWarnings(result: ScrapeResult): string {
+export function renderWarnings(result: Pick<ScrapeResult, 'warnings'>): string {
   if (result.warnings.length === 0) return '';
   return result.warnings.map((w) => `> **Note:** ${w.message}`).join('\n>\n');
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { freshnessLine, relativeAge } from '../src/core/freshness.js';
+import { staleLines } from '../src/core/freshness.js';
 import { freeEntry } from '../src/core/sections.js';
-import { dayDetail, venueDetail } from '../src/core/views.js';
+import { venueDetail } from '../src/core/views.js';
 import type { Dataset } from '../src/core/dataset.js';
 import type { AggregatedMovie, Showing } from '../src/core/types.js';
 
@@ -39,7 +39,6 @@ const film = (showings: Showing[]): AggregatedMovie => ({
   ticketLinks: [],
 });
 
-const short = (name: string): string => name.replace('Alamo Drafthouse ', '');
 const WEEK = ['2026-09-09', '2026-09-10', '2026-09-11', '2026-09-12', '2026-09-13'];
 
 describe('projected entries', () => {
@@ -50,31 +49,6 @@ describe('projected entries', () => {
     const free = { ...showing('2026-09-10', 'A', ['8:00p']), admission: 'free' as const };
     const m = { ...film([paid, free]), freeVenues: ['A'], freeDates: ['2026-09-10'] };
     expect(freeEntry(m).showings.flatMap((s) => s.times)).toEqual(['8:00p']);
-  });
-});
-
-describe('dayDetail', () => {
-  it('names each venue with its times', () => {
-    const m = film([
-      showing('2026-09-09', 'Alamo Drafthouse Park North', ['7:00p']),
-      showing('2026-09-09', 'Alamo Drafthouse Stone Oak', ['9:15p', '11:30p']),
-    ]);
-    expect(dayDetail(m, '2026-09-09', short)).toBe(
-      '7:00p at Park North, 9:15p, 11:30p at Stone Oak',
-    );
-  });
-
-  it('counts venues once there are too many to name', () => {
-    const m = film(['A', 'B', 'C', 'D'].map((t) => showing('2026-09-09', t, ['7:00p'])));
-    expect(dayDetail(m, '2026-09-09', short)).toBe('4 theaters');
-  });
-
-  it('counts showings past a handful and copes with a calendar that gave no time', () => {
-    const busy = film([showing('2026-09-09', 'A', ['1p', '2p', '3p', '4p', '5p'])]);
-    expect(dayDetail(busy, '2026-09-09', short)).toBe('5 showings at A');
-    const untimed = film([showing('2026-09-09', 'A', [])]);
-    expect(dayDetail(untimed, '2026-09-09', short)).toBe('A');
-    expect(dayDetail(untimed, '2026-09-10', short)).toBe('');
   });
 });
 
@@ -95,7 +69,7 @@ describe('venueDetail', () => {
     const gapped = film(
       WEEK.filter((d) => d !== '2026-09-11').map((d) => showing(d, 'A', ['7:00p'])),
     );
-    expect(venueDetail(gapped, 'A', WEEK)).toBe('Wednesday, Thursday, Saturday and Sunday');
+    expect(venueDetail(gapped, 'A', WEEK)).toBe('Wednesday, Thursday, Saturday, and Sunday');
   });
 
   it('is empty for a venue the film does not play', () => {
@@ -122,22 +96,12 @@ const dataset = (sources: Record<string, string>): Dataset => ({
   ),
 });
 
-describe('relativeAge', () => {
-  it('phrases the gap coarsely', () => {
-    const now = new Date('2026-09-09T04:00:00Z');
-    expect(relativeAge('2026-09-09T03:30:00Z', now)).toBe('just now');
-    expect(relativeAge('2026-09-09T01:00:00Z', now)).toBe('3 hours ago');
-    expect(relativeAge('2026-09-08T03:00:00Z', now)).toBe('yesterday');
-    expect(relativeAge('2026-09-03T03:00:00Z', now)).toBe('6 days ago');
-  });
-});
-
-describe('freshnessLine', () => {
+describe('staleLines', () => {
   const now = new Date('2026-09-09T04:00:00Z');
 
-  it('says only when everything ran together', () => {
+  it('says nothing when everything ran together', () => {
     const d = dataset({ fandango: '2026-09-09T01:07:08.768Z', sapl: '2026-09-09T01:07:08.768Z' });
-    expect(freshnessLine(d, now)).toBe('Updated 2 hours ago.');
+    expect(staleLines(d, now)).toEqual([]);
   });
 
   it('names the sources that trail the run, newest first', () => {
@@ -147,9 +111,10 @@ describe('freshnessLine', () => {
       sapl: '2026-08-24T01:05:22.488Z',
       'slab-arthouse': '2026-08-10T19:05:13.575Z',
     });
-    expect(freshnessLine(d, now)).toBe(
-      'Updated 2 hours ago; McNay and library last updated August 24; Slab Arthouse last updated August 10.',
-    );
+    expect(staleLines(d, now)).toEqual([
+      'McNay and San Antonio Public Library last updated August 24.',
+      'Slab Arthouse last updated August 10.',
+    ]);
   });
 
   it('leaves out a weekly source that is only waiting for its next slot', () => {
@@ -160,9 +125,9 @@ describe('freshnessLine', () => {
       }),
       generatedAt: '2026-09-12T18:10:00Z',
     };
-    expect(freshnessLine(d, new Date('2026-09-12T18:20:00Z'))).toBe(
-      'Updated just now; library last updated August 10.',
-    );
+    expect(staleLines(d, new Date('2026-09-12T18:20:00Z'))).toEqual([
+      'San Antonio Public Library last updated August 10.',
+    ]);
   });
 
   it('does not name a source that is no longer scraped', () => {
@@ -170,6 +135,13 @@ describe('freshnessLine', () => {
       fandango: '2026-09-09T01:07:08.768Z',
       'stars-and-stripes': '2026-08-10T19:05:13.575Z',
     });
-    expect(freshnessLine(d, now)).toBe('Updated 2 hours ago.');
+    expect(staleLines(d, now)).toEqual([]);
+  });
+
+  it('says so when the scheduled runs themselves have stopped', () => {
+    const d = dataset({ fandango: '2026-09-09T01:07:08.768Z' });
+    expect(staleLines(d, new Date('2026-09-14T12:00:00Z'))).toEqual([
+      'Listings last updated September 9.',
+    ]);
   });
 });

@@ -5,6 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
     <title>filmscraper</title>
+    <script>
+      // The design library is dark until told otherwise; the page follows the device.
+      const light = matchMedia('(prefers-color-scheme: light)');
+      const follow = () => document.documentElement.toggleAttribute('data-light', light.matches);
+      light.addEventListener('change', follow);
+      follow();
+    </script>
   </head>
   <body>
     <div id="root"></div>
