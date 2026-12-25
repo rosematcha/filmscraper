@@ -342,7 +342,7 @@ export default function App(): React.JSX.Element {
             required
           />
         </label>
-        <label>
+        <label htmlFor="miles">
           Miles
           <Stepper value={radius} min={1} max={dataset?.radiusMiles ?? 100} onChange={setRadius} />
         </label>

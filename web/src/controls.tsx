@@ -147,6 +147,7 @@ export function Stepper({
         −
       </button>
       <input
+        id="miles"
         type="number"
         min={min}
         max={max}
