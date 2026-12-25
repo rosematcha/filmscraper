@@ -1,5 +1,5 @@
 import type { Page } from 'playwright';
-import { BrowserSession, gotoWithRetry } from '../../net/browser.js';
+import type { BrowserSession } from '../../net/browser.js';
 import type { IsoDate, ScrapeWarning, Theater, VenueDay } from '../../core/types.js';
 import { pageDistances, parseShowtimesPage } from './parse.js';
 import {
@@ -116,8 +116,7 @@ export async function harvestFandangoTheaters(
     report(`${label} · loading`);
     const page = await session.newPage();
     try {
-      await session.throttle();
-      await gotoWithRetry(page, theaterPageUrl(key, job.date));
+      await session.visit(page, theaterPageUrl(key, job.date));
       await page
         .waitForSelector('a[href*="/theater-page"]', { timeout: 45_000 })
         .catch(() => undefined);
@@ -193,8 +192,7 @@ async function harvestSeedDate(
     // Announced before the request, not after: a page takes ~15s and silence
     // reads as a hung app.
     report(`${date} · loading`);
-    await session.throttle();
-    await gotoWithRetry(page, `${SITE}/${zip}_movietimes?date=${date}`);
+    await session.visit(page, `${SITE}/${zip}_movietimes?date=${date}`);
     await page
       .waitForSelector('a[href*="/theater-page"]', { timeout: 45_000 })
       .catch(() => undefined);
@@ -260,6 +258,23 @@ async function harvestSeedDate(
   }
 
   return { days, warnings };
+}
+
+/**
+ * Read a date, and once more if its page came back blank or stuck.
+ *
+ * One page error drops the whole sweep, and now and then a page loads without
+ * its theaters. A page that failed to load at all has had its retries already,
+ * and one that was refused must not be asked for again, so errors pass through.
+ */
+export async function readTwice<T extends { readonly warnings: readonly unknown[] }>(
+  read: () => Promise<T>,
+  waitMs = 5000,
+): Promise<T> {
+  const first = await read();
+  if (first.warnings.length === 0) return first;
+  await new Promise((resolve) => setTimeout(resolve, waitMs));
+  return read();
 }
 
 export interface HarvestOptions {
@@ -330,12 +345,8 @@ export async function harvestFandango(
   const visited = new Set(seeds);
   const seedDays = new Map<string, VenueDay[]>();
 
-  const first = await harvestSeedDate(
-    session,
-    options.zip,
-    firstDate,
-    options.radiusMiles,
-    report,
+  const first = await readTwice(() =>
+    harvestSeedDate(session, options.zip, firstDate, options.radiusMiles, report),
   ).catch((error: unknown) => ({
     days: [] as VenueDay[],
     warnings: [
@@ -369,12 +380,8 @@ export async function harvestFandango(
       seeds.push(seed);
       estimate = seeds.length * options.dates.length;
       report(`expanding search to ${seed}`);
-      const extra = await harvestSeedDate(
-        session,
-        seed,
-        firstDate,
-        options.radiusMiles,
-        report,
+      const extra = await readTwice(() =>
+        harvestSeedDate(session, seed, firstDate, options.radiusMiles, report),
       ).catch(() => ({ days: [] as VenueDay[], warnings: [] }));
       completed++;
       seedDays.set(seed, extra.days);
@@ -407,7 +414,9 @@ export async function harvestFandango(
     active.add(job.date);
     report(`${job.date} · loading`);
     try {
-      return await harvestSeedDate(session, job.seed, job.date, options.radiusMiles, report);
+      return await readTwice(() =>
+        harvestSeedDate(session, job.seed, job.date, options.radiusMiles, report),
+      );
     } catch (error) {
       // One unreachable date must not cost the whole source. Before this, a
       // single failed page load rejected the pool, the pipeline caught it at
@@ -442,6 +451,8 @@ export async function harvestFandango(
   const unique = new Map<string, VenueDay>();
   for (const day of days) unique.set(`${venueKey(day.theater.href)} ${day.date}`, day);
 
+  // Distances come from Fandango too, and a refused sweep is not published.
+  session.stopIfRefused();
   const measured = await normalizeDistances([...unique.values()], options.zip, originSeedMiles);
   return { days: measured.filter((d) => d.theater.miles <= options.radiusMiles), warnings };
 }

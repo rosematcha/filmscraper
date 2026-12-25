@@ -1,4 +1,6 @@
+import type { Page } from 'playwright';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { BrowserSession, DEFAULT_BROWSER_OPTIONS, RefusedError } from '../src/net/browser.js';
 import { fetchWithPolicy } from '../src/net/fetch.js';
 
 afterEach(() => {
@@ -78,5 +80,50 @@ describe('fetchWithPolicy', () => {
     );
     await vi.advanceTimersByTimeAsync(10);
     await expect(request).rejects.toBeDefined();
+  });
+});
+
+describe('BrowserSession.visit', () => {
+  const fakePage = (status: number, title = 'Movie times') => {
+    const goto = vi.fn(() => Promise.resolve({ status: () => status }));
+    return { goto, page: { goto, title: () => Promise.resolve(title) } as unknown as Page };
+  };
+
+  it.each([
+    [403, 'Access'],
+    [429, 'Slow down'],
+    [200, 'Just a moment...'],
+  ])('asks for nothing more after a refusal (%i, %s)', async (status, title) => {
+    const session = new BrowserSession({ ...DEFAULT_BROWSER_OPTIONS, throttleMs: 0 });
+    const refused = fakePage(status, title);
+    const next = fakePage(200);
+    await expect(session.visit(refused.page, 'https://example.test/a')).rejects.toThrow(
+      RefusedError,
+    );
+    await expect(session.visit(next.page, 'https://example.test/b')).rejects.toThrow(RefusedError);
+    expect(refused.goto).toHaveBeenCalledTimes(1);
+    expect(next.goto).not.toHaveBeenCalled();
+  });
+
+  it('drops the retries of a page already loading when another is refused', async () => {
+    vi.useFakeTimers();
+    const session = new BrowserSession({ ...DEFAULT_BROWSER_OPTIONS, throttleMs: 0 });
+    const struggling = fakePage(503);
+    const waiting = expect(
+      session.visit(struggling.page, 'https://example.test/a'),
+    ).rejects.toThrow(RefusedError);
+    await expect(session.visit(fakePage(403).page, 'https://example.test/b')).rejects.toThrow(
+      RefusedError,
+    );
+    await vi.runAllTimersAsync();
+    await waiting;
+    expect(struggling.goto).toHaveBeenCalledTimes(1);
+  });
+
+  it('loads an ordinary page', async () => {
+    const session = new BrowserSession({ ...DEFAULT_BROWSER_OPTIONS, throttleMs: 0 });
+    const { goto, page } = fakePage(200);
+    await session.visit(page, 'https://example.test/a');
+    expect(goto).toHaveBeenCalledTimes(1);
   });
 });

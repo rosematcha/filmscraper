@@ -19,12 +19,18 @@ export const DEFAULT_BROWSER_OPTIONS: BrowserOptions = {
   headless: true,
 };
 
+/** The site turned a request away: 403, 429, or a page checking for robots. */
+export class RefusedError extends Error {}
+
+const CHALLENGE_TITLE = /just a moment|checking your browser|access denied/i;
+
 export class BrowserSession {
   private browser: Browser | null = null;
   private context: BrowserContext | null = null;
   private lastNavigation = 0;
   /** Serializes entry to the throttle so concurrent workers cannot race it. */
   private gate: Promise<void> = Promise.resolve();
+  private refusal: RefusedError | null = null;
 
   constructor(private readonly options: BrowserOptions = DEFAULT_BROWSER_OPTIONS) {}
 
@@ -67,6 +73,30 @@ export class BrowserSession {
     }
   }
 
+  /**
+   * Load a page when its turn comes.
+   *
+   * A refusal is final: the site has said no, so nothing else is asked of it
+   * for the rest of the session.
+   */
+  async visit(page: Page, url: string): Promise<void> {
+    this.stopIfRefused();
+    await this.throttle();
+    try {
+      await gotoWithRetry(page, url, () => {
+        this.stopIfRefused();
+      });
+    } catch (error) {
+      if (error instanceof RefusedError) this.refusal = error;
+      throw error;
+    }
+  }
+
+  /** Throws if the site has turned this session away. */
+  stopIfRefused(): void {
+    if (this.refusal) throw this.refusal;
+  }
+
   async close(): Promise<void> {
     await this.context?.close();
     await this.browser?.close();
@@ -76,22 +106,30 @@ export class BrowserSession {
 }
 
 /**
- * Navigate with retries, backing off when the site pushes back.
+ * Navigate with retries, backing off when the site struggles.
  *
- * A 429 or 503 means slow down rather than give up, so the delay grows with
- * each attempt instead of failing on the first refusal.
+ * A timeout or a 5xx means slow down rather than give up, so the delay grows
+ * with each attempt. A refusal is not tried again.
  */
-export async function gotoWithRetry(page: Page, url: string, attempts = 3): Promise<void> {
+async function gotoWithRetry(
+  page: Page,
+  url: string,
+  stopIfRefused: () => void,
+  attempts = 3,
+): Promise<void> {
   let lastError: unknown;
   for (let attempt = 0; attempt < attempts; attempt++) {
     try {
+      stopIfRefused();
       const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60_000 });
       const status = response?.status() ?? 0;
-      if (status === 429 || status >= 500) {
-        throw new Error(`HTTP ${status} from ${url}`);
+      if (status === 403 || status === 429 || CHALLENGE_TITLE.test(await page.title())) {
+        throw new RefusedError(`refused with HTTP ${status} at ${url}`);
       }
+      if (status >= 500) throw new Error(`HTTP ${status} from ${url}`);
       return;
     } catch (error) {
+      if (error instanceof RefusedError) throw error;
       lastError = error;
       if (attempt < attempts - 1) {
         await new Promise((resolve) => setTimeout(resolve, 2000 * 2 ** attempt));
