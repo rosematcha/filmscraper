@@ -145,10 +145,10 @@ describe('freshnessLine', () => {
       fandango: '2026-09-09T01:07:08.768Z',
       mcnay: '2026-08-24T01:05:22.488Z',
       sapl: '2026-08-24T01:05:22.488Z',
-      'stars-and-stripes': '2026-08-10T19:05:13.575Z',
+      'slab-arthouse': '2026-08-10T19:05:13.575Z',
     });
     expect(freshnessLine(d, now)).toBe(
-      'Updated 2 hours ago; McNay and library last updated August 24; drive-in last updated August 10.',
+      'Updated 2 hours ago; McNay and library last updated August 24; Slab Arthouse last updated August 10.',
     );
   });
 
@@ -156,12 +156,20 @@ describe('freshnessLine', () => {
     const d = {
       ...dataset({
         'tobin-cinema': '2026-09-08T17:10:00Z',
-        'stars-and-stripes': '2026-08-10T19:05:13.575Z',
+        sapl: '2026-08-10T19:05:13.575Z',
       }),
       generatedAt: '2026-09-12T18:10:00Z',
     };
     expect(freshnessLine(d, new Date('2026-09-12T18:20:00Z'))).toBe(
-      'Updated just now; drive-in last updated August 10.',
+      'Updated just now; library last updated August 10.',
     );
+  });
+
+  it('does not name a source that is no longer scraped', () => {
+    const d = dataset({
+      fandango: '2026-09-09T01:07:08.768Z',
+      'stars-and-stripes': '2026-08-10T19:05:13.575Z',
+    });
+    expect(freshnessLine(d, now)).toBe('Updated 2 hours ago.');
   });
 });

@@ -42,7 +42,7 @@ describe('applyVenueFilter', () => {
   const days = [
     day('AMC Rivercenter 11', 0.5, DOWNTOWN),
     day('Santikos Palladium IMAX', 14, { lat: 29.6, lon: -98.6 }),
-    day('Stars & Stripes Drive-In', 30, { lat: 29.7, lon: -98.1 }, 'stars-and-stripes'),
+    day('Semmes Branch Library', 30, { lat: 29.7, lon: -98.1 }, 'sapl'),
   ];
 
   it('passes everything through when nothing is set', () => {
@@ -53,7 +53,7 @@ describe('applyVenueFilter', () => {
     const kept = applyVenueFilter(days, filter({ excludedChains: new Set(['amc']) }));
     expect(kept.map((d) => d.theater.name)).toEqual([
       'Santikos Palladium IMAX',
-      'Stars & Stripes Drive-In',
+      'Semmes Branch Library',
     ]);
   });
 
@@ -65,11 +65,11 @@ describe('applyVenueFilter', () => {
   it('exempts sources that get their own table', () => {
     const kept = applyVenueFilter(
       days,
-      filter({ radiusMiles: 5, exemptSources: new Set(['stars-and-stripes']) }),
+      filter({ radiusMiles: 5, exemptSources: new Set(['sapl']) }),
     );
     expect(kept.map((d) => d.theater.name)).toEqual([
       'AMC Rivercenter 11',
-      'Stars & Stripes Drive-In',
+      'Semmes Branch Library',
     ]);
   });
 

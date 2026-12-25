@@ -16,7 +16,6 @@ export const SOURCE_LABELS: Readonly<Record<string, string>> = {
   'tobin-cinema': 'Tobin Center',
   mcnay: 'McNay',
   'ruby-city': 'Ruby City',
-  'stars-and-stripes': 'drive-in',
   sapl: 'library',
 };
 

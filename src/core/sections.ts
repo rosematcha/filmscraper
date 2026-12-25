@@ -1,7 +1,6 @@
 import { classifyRun, EMPTY_RUN_WINDOW, type RunWindow } from './run.js';
 import type { AggregatedMovie, IsoDate, SortOrder } from './types.js';
 
-export const DRIVE_IN_SOURCE = 'stars-and-stripes';
 export const LIBRARY_SOURCE = 'sapl';
 
 /** Amenity label the accessibility classifier assigns to open-caption groups. */
@@ -76,9 +75,8 @@ export interface SectionDef {
   /**
    * Source whose venues this table is about.
    *
-   * A venue asked for by name stops being subject to the radius: the drive-in
-   * is thirty miles out and that is not a reason to drop the table you asked
-   * for.
+   * A venue asked for by name stops being subject to the radius: a branch
+   * library being far out is not a reason to drop the table you asked for.
    */
   readonly source?: string;
   readonly match: (movie: AggregatedMovie, ctx: SectionContext) => boolean;
@@ -316,16 +314,6 @@ export const SECTIONS: readonly SectionDef[] = [
     match: (movie) => !movie.isFixture,
   },
   {
-    id: 'drive-in',
-    heading: 'Stars & Stripes Drive-In',
-    label: 'Drive-in',
-    hint: 'Everything on at the drive-in, radius ignored',
-    mode: 'venue',
-    defaultOn: false,
-    source: DRIVE_IN_SOURCE,
-    match: (movie) => playsAt(movie, DRIVE_IN_SOURCE),
-  },
-  {
     id: 'library',
     heading: 'San Antonio Public Library',
     label: 'Library',
@@ -477,7 +465,7 @@ function placeMovie(
 /**
  * Split the aggregated films into the tables the output will carry.
  *
- * A film showing at both a multiplex and the drive-in stays in the main table;
+ * A film showing at both a multiplex and the library stays in the main table;
  * only entries that exist *solely* at a broken-out venue move. A `claims` table
  * takes the row outright, and the lowest `claimRank` wins it — registry order
  * decides only among equals, so the urgent tables can render first while

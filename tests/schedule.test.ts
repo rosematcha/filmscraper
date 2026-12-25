@@ -36,11 +36,7 @@ describe('late and dropped runs', () => {
 
   it('does the Saturday sweep when its run starts two hours late', () => {
     const saturday = new Date('2026-09-19T19:54:44Z');
-    expect(dueSince(saturday, scraped(wednesday))).toEqual([
-      'fandango',
-      'sapl',
-      'stars-and-stripes',
-    ]);
+    expect(dueSince(saturday, scraped(wednesday))).toEqual(['fandango', 'sapl']);
     expect(owesFullFandangoSweep(saturday, { updatedAt: wednesday })).toBe(true);
   });
 
@@ -134,17 +130,14 @@ describe('dueSources', () => {
     for (const id of weekly) expect(dueSources(at(2, 18))).not.toContain(id);
   });
 
-  it('runs the drive-in and library on Tuesday and Thursday', () => {
+  it('runs the library on Tuesday and Thursday', () => {
     for (const [day, hour] of [
       [2, 17],
       [4, 18],
     ] as const) {
-      expect(dueSources(at(day, hour))).toEqual(
-        expect.arrayContaining(['stars-and-stripes', 'sapl']),
-      );
+      expect(dueSources(at(day, hour))).toContain('sapl');
     }
     for (const day of [0, 1, 3, 5, 6]) {
-      expect(dueSources(at(day, 18)), `day ${String(day)}`).not.toContain('stars-and-stripes');
       expect(dueSources(at(day, 18)), `day ${String(day)}`).not.toContain('sapl');
     }
   });
@@ -332,6 +325,15 @@ describe('mergeDataset', () => {
     const merged = mergeDataset(withStamp, fresh, now);
     expect(merged.sources['sapl']?.updatedAt).toBe('2026-08-01T18:00:00.000Z');
     expect(merged.sources['fandango']?.updatedAt).toBe(now.toISOString());
+  });
+
+  it('forgets a source that is no longer scraped', () => {
+    const stamp = { updatedAt: '2026-08-01T18:00:00.000Z', from: '2026-08-01', to: '2026-08-31' };
+    const previous = base({ sources: { sapl: stamp, 'stars-and-stripes': stamp } });
+    expect(Object.keys(mergeDataset(previous, fresh, now).sources).sort()).toEqual([
+      'fandango',
+      'sapl',
+    ]);
   });
 
   it('clears page errors after a successful later run', () => {

@@ -5,8 +5,7 @@ import type { VenueDay } from './types.js';
  *
  * Multiplexes are identified from the theater name — Fandango has no operator
  * field — while the independent venues are identified from the source that
- * produced them, because a library screening is named after its branch and a
- * drive-in after itself.
+ * produced them, because a library screening is named after its branch.
  */
 export interface Chain {
   readonly id: string;
@@ -36,7 +35,6 @@ export const CHAINS: readonly Chain[] = [
   // Slab runs both the free outdoor screenings and the paid arthouse at Blue
   // Star, which the calendar names without saying "Slab".
   { id: 'slab', label: 'Slab Cinema', pattern: /\bslab\b|\barthouse at blue star\b|\bmission marquee\b/ },
-  { id: 'stars-and-stripes', label: 'Stars & Stripes Drive-In', pattern: /\bdrive-?in\b/ },
   { id: 'library', label: 'San Antonio Public Library', pattern: /\blibrary\b/ },
   { id: 'tobin-center', label: 'Tobin Center', pattern: /\btobin\b|\bwill naylor smith\b/ },
   { id: 'mcnay', label: 'McNay Art Museum', pattern: /\bmcnay\b/ },
@@ -51,7 +49,6 @@ export const CHAINS: readonly Chain[] = [
  * reliable handle.
  */
 const SOURCE_CHAINS: Readonly<Record<string, string>> = {
-  'stars-and-stripes': 'stars-and-stripes',
   sapl: 'library',
   'slab-arthouse': 'slab',
   'slab-outdoor': 'slab',

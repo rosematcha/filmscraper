@@ -1,5 +1,4 @@
 import type { BrowserSession } from '../net/browser.js';
-import { DriveInSource, STARS_AND_STRIPES } from './driveIn/index.js';
 import { FandangoSource, type FandangoSourceOptions } from './fandango/index.js';
 import { SaplSource } from './sapl/index.js';
 import { MCNAY, McnaySource } from './mcnay/index.js';
@@ -30,12 +29,6 @@ export const SOURCES: readonly SourceInfo[] = [
   { id: TOBIN_CINEMA.id, label: TOBIN_CINEMA.label, needsBrowser: false, enabledByDefault: true },
   { id: MCNAY.id, label: MCNAY.label, needsBrowser: false, enabledByDefault: true },
   { id: RUBY_CITY.id, label: RUBY_CITY.label, needsBrowser: false, enabledByDefault: true },
-  {
-    id: STARS_AND_STRIPES.id,
-    label: STARS_AND_STRIPES.name,
-    needsBrowser: false,
-    enabledByDefault: true,
-  },
   { id: 'sapl', label: 'San Antonio Public Library', needsBrowser: false, enabledByDefault: true },
 ];
 
@@ -46,7 +39,7 @@ export const DEFAULT_SOURCE_IDS: readonly string[] = SOURCES.filter((s) => s.ena
 /**
  * Build the requested sources.
  *
- * Only Fandango needs the browser session; the rest read JSON or iCal feeds
+ * Only Fandango needs the browser session; the rest read JSON or web pages
  * directly, which is why they cost seconds rather than minutes.
  */
 export function buildSources(
@@ -66,7 +59,6 @@ export function buildSources(
   if (wanted.has(TOBIN_CINEMA.id)) sources.push(new TobinCinemaSource());
   if (wanted.has(MCNAY.id)) sources.push(new McnaySource());
   if (wanted.has(RUBY_CITY.id)) sources.push(new RubyCitySource());
-  if (wanted.has(STARS_AND_STRIPES.id)) sources.push(new DriveInSource(STARS_AND_STRIPES));
   if (wanted.has('sapl')) sources.push(new SaplSource());
   return sources;
 }

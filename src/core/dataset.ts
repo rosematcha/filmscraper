@@ -1,4 +1,5 @@
 import { applyVenueFilter, type VenueFilter } from './filters.js';
+import { SCHEDULES } from './schedule.js';
 import type { IsoDate, ScrapeWarning, VenueDay } from './types.js';
 
 /** Version stamp so a stale file cannot be misread by a newer site build. */
@@ -77,7 +78,7 @@ function maxDate(a: IsoDate, b: IsoDate): IsoDate {
  *
  * Only the sources that just ran are replaced; everything else is carried over,
  * minus dates that have since passed. Without this a Fandango-only run would
- * silently drop the drive-in and the library until their next slot came round.
+ * silently drop the library until its next slot came round.
  */
 export function mergeDataset(
   previous: Dataset | null,
@@ -146,7 +147,10 @@ export function mergeDataset(
       ? maxDate(fresh.knownFrom, clamp(previous.knownFrom))
       : fresh.knownFrom;
 
-  const stamps: Record<string, SourceStamp> = compatible ? { ...previous.sources } : {};
+  // A source that has been removed takes its stamp with it.
+  const stamps: Record<string, SourceStamp> = Object.fromEntries(
+    Object.entries(compatible ? previous.sources : {}).filter(([id]) => id in SCHEDULES),
+  );
   const stamp: SourceStamp = { updatedAt: now.toISOString(), from: fresh.from, to: fresh.to };
   for (const id of scraped) {
     if (!failedDates.has(id)) stamps[id] = stamp;
@@ -183,7 +187,7 @@ export function mergeDataset(
  * Narrow a dataset to a tighter radius and date window.
  *
  * Venues from sources that ignore the radius keep their exemption, which is why
- * the drive-in and the library survive a filter down to five miles.
+ * the library survives a filter down to five miles.
  */
 export function filterDataset(
   dataset: Dataset,

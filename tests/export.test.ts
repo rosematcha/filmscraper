@@ -207,10 +207,10 @@ describe('exportPublicDataset', () => {
         },
       ],
     }));
-    const driveIn = {
-      theater: { name: 'Drive-In', href: '', miles: 30 },
+    const outdoor = {
+      theater: { name: 'Travis Park', href: '', miles: 1 },
       date: '2026-08-04',
-      sourceId: 'stars-and-stripes',
+      sourceId: 'slab-outdoor',
       movies: [
         {
           title: 'Spiderman: Brand New Day',
@@ -219,7 +219,7 @@ describe('exportPublicDataset', () => {
         },
       ],
     };
-    const exported = exportPublicDataset(datasetFor([...fandango, driveIn]), {
+    const exported = exportPublicDataset(datasetFor([...fandango, outdoor]), {
       mode: 'full',
       aliases: EMPTY_ALIASES,
       timezone: TIMEZONE,
@@ -229,7 +229,7 @@ describe('exportPublicDataset', () => {
     expect(exported.films[0]?.title).toBe('Spider-Man: Brand New Day (2026)');
     expect(exported.films[0]?.showings).toHaveLength(3);
     expect(
-      exported.films[0]?.showings.find((showing) => showing.source === 'stars-and-stripes')?.href,
+      exported.films[0]?.showings.find((showing) => showing.source === 'slab-outdoor')?.href,
     ).toBe('https://example.test/spiderman');
   });
 

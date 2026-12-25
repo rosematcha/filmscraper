@@ -11,7 +11,7 @@ on:
     # calendar source runs in.
     - cron: '0 17-23 * * 2'
     - cron: '0 0-2,9-17 * * 3'
-    # The evening slot: Thursday for the drive-in and the library, Saturday for
+    # The evening slot: Thursday for the library, Saturday for
     # Fandango's full sweep of the coming week.
     - cron: '0 18 * * 4,6'
   workflow_dispatch:

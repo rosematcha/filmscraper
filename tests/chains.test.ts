@@ -48,7 +48,6 @@ describe('chainOf', () => {
     expect(chainOf('McNay Art Museum', 'mcnay')).toBe('mcnay');
     expect(chainOf('Chris Park at Ruby City', 'ruby-city')).toBe('ruby-city');
     expect(chainOf('Arthouse at Blue Star', 'slab-arthouse')).toBe('slab');
-    expect(chainOf('Stars & Stripes Drive-In', 'stars-and-stripes')).toBe('stars-and-stripes');
   });
 
   it('places the short display names Notes uses', () => {
@@ -60,7 +59,6 @@ describe('chainOf', () => {
   });
 
   it('falls back to the name when the source says nothing', () => {
-    expect(chainOf('Stars & Stripes Drive-In')).toBe('stars-and-stripes');
     expect(chainOf('San Antonio Central Library')).toBe('library');
     expect(chainOf('Some New Microcinema')).toBe(UNKNOWN_CHAIN);
   });
@@ -106,7 +104,6 @@ describe('chain listing', () => {
     expect(chainIds()).toEqual(CHAINS.map((c) => c.id));
     expect(chainIds()).not.toContain(UNKNOWN_CHAIN);
     expect(chainLabel('alamo-drafthouse')).toBe('Alamo Drafthouse');
-    expect(chainLabel('stars-and-stripes')).toBe('Stars & Stripes Drive-In');
     expect(chainLabel('nope')).toBe('nope');
   });
 });

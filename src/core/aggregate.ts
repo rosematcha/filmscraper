@@ -351,7 +351,7 @@ function mergeAccumulators(
       continue;
     }
     // The listing seen at the most venues supplies the title and link: a
-    // drive-in spelling "Spiderman" should not outrank Fandango's nineteen
+    // calendar spelling "Spiderman" should not outrank Fandango's nineteen
     // screens. Among equals the shortest title wins, so "Backrooms" beats the
     // bonus-footage edition.
     const weight = acc.theaters.size;

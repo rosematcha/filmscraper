@@ -59,7 +59,7 @@ const DEFAULT_WINDOW_DAYS = 7;
 /**
  * Distance the page opens at.
  *
- * The published run covers thirty-five miles so the drive-in and Boerne are
+ * The published run covers thirty-five miles so Boerne is
  * there when asked for, but "what is playing" means the city, and a default
  * that reaches Castroville answers a question nobody asked.
  */
@@ -300,7 +300,7 @@ export default function App(): React.JSX.Element {
     const films = new Set(rows.filter((r) => r.section !== COMING_ID).map((r) => r.movie.key));
     const movies = `${String(films.size)} movie${films.size === 1 ? '' : 's'}`;
     const count = rendered.theaters.length;
-    // No distance here: the drive-in and library tables are radius-exempt, so
+    // No distance here: the library table is radius-exempt, so
     // the furthest venue would contradict the miles field beside it.
     return `${movies} · ${count} theater${count === 1 ? '' : 's'}`;
   }, [rendered, rows]);

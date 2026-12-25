@@ -104,17 +104,15 @@ describe('foreign detection', () => {
 describe('buildSections', () => {
   const movies = agg([
     day(undefined, 'Wide Release', [group([])]),
-    day('stars-and-stripes', 'Drive-In Only', [group([])]),
     day('sapl', 'Library Only', [group([])]),
     day(undefined, 'Foreign Film', [group([{ id: 1512, name: 'Arabic Language' }])]),
   ]);
   const find = (sections: ReturnType<typeof buildSections>, id: string) =>
     sections.find((s) => s.id === id);
 
-  it('breaks the drive-in and library into their own tables', () => {
-    // Asked for by name: both venue tables are opt-in.
-    const sections = buildSections(movies, only('drive-in', 'library'));
-    expect(find(sections, 'drive-in')?.movies.map((m) => m.title)).toEqual(['Drive-In Only']);
+  it('breaks the library into its own table', () => {
+    // Asked for by name: the venue table is opt-in.
+    const sections = buildSections(movies, only('library'));
     expect(find(sections, 'library')?.movies.map((m) => m.title)).toEqual(['Library Only']);
     // Foreign stays inline by default.
     expect(
@@ -127,7 +125,7 @@ describe('buildSections', () => {
   it('keeps everything in one table when the options are off', () => {
     const sections = buildSections(movies, only());
     expect(sections).toHaveLength(1);
-    expect(sections[0]?.movies).toHaveLength(4);
+    expect(sections[0]?.movies).toHaveLength(3);
   });
 
   it('can give non-English releases their own table', () => {
@@ -141,38 +139,33 @@ describe('buildSections', () => {
   });
 
   it('lists a shared film in both the main and the venue table', () => {
-    // The drive-in mostly plays wide releases, so an "exclusive only" rule
-    // would leave its table empty nearly every week.
+    // The library often screens films the multiplexes have too, and an
+    // "exclusive only" rule would leave those out of its table.
     const shared = agg([
       day(undefined, 'Spider-Man', [group([])]),
       {
-        ...day('stars-and-stripes', 'Spider-Man', [group([])]),
-        theater: { name: 'Drive-In', href: '', miles: 30 },
+        ...day('sapl', 'Spider-Man', [group([])]),
+        theater: { name: 'Semmes Branch Library', href: '', miles: 30 },
       },
     ]);
-    const sections = buildSections(shared, only('drive-in'));
+    const sections = buildSections(shared, only('library'));
     expect(find(sections, 'main')?.movies.map((m) => m.title)).toEqual(['Spider-Man']);
-    expect(find(sections, 'drive-in')?.movies.map((m) => m.title)).toEqual(['Spider-Man']);
+    expect(find(sections, 'library')?.movies.map((m) => m.title)).toEqual(['Spider-Man']);
   });
 
   it('keeps a venue-exclusive film out of the main table', () => {
-    const sections = buildSections(movies, only('drive-in', 'library'));
-    expect(find(sections, 'main')?.movies.map((m) => m.title)).not.toContain('Drive-In Only');
+    const sections = buildSections(movies, only('library'));
     expect(find(sections, 'main')?.movies.map((m) => m.title)).not.toContain('Library Only');
   });
 });
 
 describe('unfilteredSources', () => {
-  it('exempts exactly the venues given their own table', () => {
-    expect([...unfilteredSources(only('drive-in', 'library'))].sort()).toEqual([
-      'sapl',
-      'stars-and-stripes',
-    ]);
-    expect([...unfilteredSources(only('drive-in'))]).toEqual(['stars-and-stripes']);
+  it('exempts exactly the venue given its own table', () => {
+    expect([...unfilteredSources(only('library', 'free'))]).toEqual(['sapl']);
   });
 
-  it('exempts nothing by default, since neither venue table is on', () => {
-    // The radius is the only thing keeping the drive-in out of a downtown
+  it('exempts nothing by default, since the venue table is off', () => {
+    // The radius is the only thing keeping a far branch out of a downtown
     // search once its table is off, so the exemption has to go with it.
     expect([...unfilteredSources(DEFAULT_SECTION_OPTIONS)]).toEqual([]);
   });
@@ -404,8 +397,8 @@ describe('open-caption table', () => {
 describe('default section options', () => {
   it('leads with what is coming, opening and closing out of the box', () => {
     // The timing tables answer "what should I see this week" and now judge
-    // runs against the ledger as well as the posting frontier. The two venue
-    // tables are a standing interest rather than a default one, and open
+    // runs against the ledger as well as the posting frontier. The venue
+    // table is a standing interest rather than a default one, and open
     // captions duplicate rows for a minority audience.
     expect([...DEFAULT_SECTION_OPTIONS.tables].sort()).toEqual([
       'coming',
@@ -415,7 +408,7 @@ describe('default section options', () => {
       'last-chance',
       'opens',
     ]);
-    for (const optIn of ['drive-in', 'library', 'open-captions']) {
+    for (const optIn of ['library', 'open-captions']) {
       expect(DEFAULT_SECTION_OPTIONS.tables).not.toContain(optIn);
     }
     expect(DEFAULT_SECTION_OPTIONS.excludeForeign).toBe(false);

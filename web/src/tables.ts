@@ -8,7 +8,7 @@ export { SECTIONS };
  * Where the checklist is kept between visits.
  *
  * Which tables to build is a standing preference, not a per-run decision:
- * whoever wants the drive-in broken out wants it broken out every week, and
+ * whoever wants the library broken out wants it broken out every week, and
  * re-ticking five boxes before each paste is the kind of overhead the table is
  * supposed to be free of.
  */

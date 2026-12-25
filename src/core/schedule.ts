@@ -55,11 +55,7 @@ export const SCHEDULES: Readonly<Record<string, readonly ScheduleRule[]>> = {
   mcnay: [{ days: [TUESDAY], hours: [17] }],
   // Two screenings in the museum's history, so weekly is already optimistic.
   'ruby-city': [{ days: [TUESDAY], hours: [17] }],
-  // Twice a week: the drive-in posts its week, the library its programme.
-  'stars-and-stripes': [
-    { days: [TUESDAY], hours: [17] },
-    { days: [THURSDAY], hours: [18] },
-  ],
+  // Twice a week, since branches add to the programme as they go.
   sapl: [
     { days: [TUESDAY], hours: [17] },
     { days: [THURSDAY], hours: [18] },
